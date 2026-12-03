@@ -45,7 +45,7 @@ def card_dto(
         },
         "duration_weeks": c.duration_weeks,
         "cost": (
-            {"amount": float(c.cost_total), "currency": c.cost_currency}
+            {"amount": float(c.cost_total), "currency": c.cost_currency, "fx_date": c.cost_fx_date}
             if c.cost_total is not None else None
         ),
         "requirements": [

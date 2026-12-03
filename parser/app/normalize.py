@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
 from statistics import median_low
 from typing import Any
 
@@ -42,8 +43,6 @@ NESTED = {
     "host_lc_name": [("host_lc", "name"), ("host_lc", "full_name")],
     "organisation_id": [("organisation", "id")],
     "organisation_name": [("organisation", "name")],
-    "cost_total": [("opportunity_cost", "total")],
-    "cost_currency": [("opportunity_cost", "currency")],
 }
 
 INT_COLS = {"programme_id", "home_mc_id", "home_lc_id", "host_lc_id", "organisation_id",
@@ -55,13 +54,6 @@ DATETIME_COLS = {"remote_updated_at"}
 def to_int(v: Any) -> int | None:
     try:
         return int(v)
-    except (TypeError, ValueError):
-        return None
-
-
-def to_float(v: Any) -> float | None:
-    try:
-        return float(v)
     except (TypeError, ValueError):
         return None
 
@@ -118,6 +110,24 @@ def _apply_slot_schedule(raw: dict, out: dict) -> None:
         out["duration"] = max(1, round(median_low(days) / 7)) if days else None
 
 
+def _apply_fee(raw: dict, out: dict) -> None:
+    fee = raw.get("opportunity_cost", _MISSING)
+    if fee is None:
+        out.update(cost_source_total=None, cost_source_currency=None)
+        return
+    if not isinstance(fee, dict) or str(fee.get("country", "")).strip().casefold() != "russia":
+        return
+    try:
+        amount = Decimal(str(fee.get("total")))
+    except InvalidOperation:
+        return
+    if not amount.is_finite() or amount < 0:
+        return
+    currency = str(fee.get("currency") or "").strip().upper()
+    currency_code = currency if len(currency) == 3 and currency.isascii() and currency.isalpha() else None
+    out.update(cost_source_total=amount, cost_source_currency=currency_code)
+
+
 def normalize(raw: dict, full: bool = True) -> dict:
     out: dict[str, Any] = {"opportunity_id": int(raw["id"])}
     for col, key in SCALARS.items():
@@ -135,8 +145,7 @@ def normalize(raw: dict, full: bool = True) -> dict:
     _apply_slot_schedule(raw, out)
     for col in DATETIME_COLS & out.keys():
         out[col] = to_datetime(out[col])
-    if "cost_total" in out:
-        out["cost_total"] = to_float(out["cost_total"])
+    _apply_fee(raw, out)
     if full:
         out["raw"] = raw
     return out

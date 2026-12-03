@@ -4,13 +4,19 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
-    Boolean, Date, DateTime, Integer, Numeric, String, MetaData,
+    Boolean, Date, DateTime, Integer, Numeric, String, MetaData, select,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, column_property, mapped_column
 
 
 class CatalogBase(DeclarativeBase):
     metadata = MetaData(schema="catalog")
+
+
+class OpportunityFeeV1(CatalogBase):
+    __tablename__ = "opportunity_fee_v1"
+    opportunity_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    cost_fx_date: Mapped[date | None] = mapped_column(Date)
 
 
 class OpportunityV1(CatalogBase):
@@ -39,6 +45,12 @@ class OpportunityV1(CatalogBase):
     experience_type: Mapped[str | None] = mapped_column(String(40))
     cost_total: Mapped[Decimal | None] = mapped_column(Numeric)
     cost_currency: Mapped[str | None] = mapped_column(String(3))
+    cost_fx_date: Mapped[date | None] = column_property(
+        select(OpportunityFeeV1.cost_fx_date)
+        .where(OpportunityFeeV1.opportunity_id == opportunity_id)
+        .correlate_except(OpportunityFeeV1)
+        .scalar_subquery()
+    )
     is_open: Mapped[bool] = mapped_column(Boolean)
     close_reason: Mapped[str | None] = mapped_column(String(120))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

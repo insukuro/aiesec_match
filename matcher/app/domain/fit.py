@@ -27,11 +27,12 @@ def fit_signals(o: Opportunity, p: Profile, kind: str, langs: set[int],
         delay = max(0, days - p.start_within_days)
         start = max(0.0, 1 - delay / p.start_within_days)
     cost = None
-    if p.max_budget_eur is not None or p.willing_to_pay is False:
+    budget = p.budget_for(o.cost_currency)
+    if p.has_budget or p.willing_to_pay is False:
         if o.cost_total == 0:
             cost = 1.0
-        elif o.cost_total is not None and o.cost_currency == "EUR" and p.max_budget_eur is not None:
-            cost = float(o.cost_total <= p.max_budget_eur)
+        elif o.cost_total is not None and budget is not None:
+            cost = float(o.cost_total <= budget)
 
     return {
         "interest": coverage(topics, interests) if topics and interests else None,
@@ -118,13 +119,17 @@ def explain_fit(o: Opportunity, p: Profile, kind: str, langs: set[int],
             add("start_comparison", polarity,
                 f"Самый ранний старт — {shown}. Ваш ориентир — ближайшие {p.start_within_days} дней.", "start")
     if signals["cost"] is not None:
-        text = "Взнос за участие — 0." if o.cost_total == 0 else (
-            f"Взнос — {o.cost_total:g} EUR. Ваш бюджет — {p.max_budget_eur:g} EUR."
-        )
+        text = "Взнос за участие — 0."
+        if o.cost_total:
+            budget = p.budget_for(o.cost_currency)
+            text = f"Взнос — {o.cost_total:g} {o.cost_currency}. Ваш бюджет — {budget:g} {o.cost_currency}."
         add("cost_comparison", "positive" if signals["cost"] == 1 else "negative", text, "cost")
-    elif p.max_budget_eur is not None:
-        text = (f"Взнос — {o.cost_total:g} {o.cost_currency}. Сравнение с бюджетом в EUR недоступно."
-                if o.cost_total is not None and o.cost_currency else "Каталог не указал сумму или валюту взноса.")
+    elif p.has_budget:
+        amount = o.cost_total if o.cost_total is not None else o.cost_source_total
+        currency = o.cost_currency or o.cost_source_currency
+        budget_currency = "RUB" if p.max_budget_rub is not None else "EUR"
+        text = (f"Взнос — {amount:g} {currency}. Сравнение с бюджетом в {budget_currency} недоступно."
+                if amount is not None and currency else "Каталог не указал сумму или валюту взноса.")
         add("cost_unknown", "neutral", text)
     if o.country_code and o.country_code.strip().upper() in p.desired_countries:
         add("country_filter", "neutral", f"Страна из вашей анкеты — {o.country_name or o.country_code}.")

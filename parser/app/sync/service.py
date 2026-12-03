@@ -11,6 +11,7 @@ from sqlalchemy.orm import sessionmaker
 
 from ..client import AiesecClient, AuthError
 from ..config import Settings, Targets
+from ..exchange_rates import stored_rates
 from ..models import Opportunity, SyncRun, utcnow
 from .ingest import Ingestor
 from .state import StateStore
@@ -119,6 +120,6 @@ class SyncService:
         if raw is None:
             return {"result": "not_found_remote"}
         with self.Session() as s:
-            result = self.ingestor.upsert_one(s, raw, "refresh", True, date.today(), utcnow())
+            result = self.ingestor.upsert_one(s, raw, "refresh", True, date.today(), utcnow(), stored_rates(s))
             s.commit()
         return {"result": result}

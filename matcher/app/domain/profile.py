@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from decimal import Decimal, ROUND_HALF_UP
 from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional, Set
@@ -38,6 +39,23 @@ class Profile:
     sphere_interests: Set[int] = field(default_factory=set)
     activity_interests: Set[int] = field(default_factory=set)
     start_within_days: Optional[int] = None
+    max_budget_rub: Optional[float] = None
+    rub_per_eur: Optional[Decimal] = None
+
+    @property
+    def has_budget(self) -> bool:
+        return self.max_budget_rub is not None or self.max_budget_eur is not None
+
+    def budget_for(self, currency: str | None) -> float | None:
+        if currency == "RUB":
+            if self.max_budget_rub is not None:
+                return self.max_budget_rub
+            if self.max_budget_eur is not None and self.rub_per_eur is not None:
+                budget = Decimal(str(self.max_budget_eur)) * self.rub_per_eur
+                return float(budget.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+        if currency == "EUR" and self.max_budget_rub is None:
+            return self.max_budget_eur
+        return None
 
     def languages_for(self, min_english: str) -> Set[int]:
         """Английский засчитываем, только если уровень не ниже порога программы."""
@@ -90,6 +108,7 @@ def build_profile(s: ProfileSnapshot) -> Profile:
         min_weeks=dur.min_weeks if dur else None,
         max_weeks=dur.max_weeks if dur else None,
         max_budget_eur=fin.max_budget_eur if fin else None,
+        max_budget_rub=fin.max_budget_rub if fin else None,
         willing_to_pay=fin.willing_to_pay if fin else None,
         preferred_lc_ids=set(s.preferred_lc_ids),
         desired_countries={code.strip().upper() for code in s.desired_countries if code.strip()},

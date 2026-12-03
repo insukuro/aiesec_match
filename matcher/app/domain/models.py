@@ -20,6 +20,8 @@ class Opportunity:
     duration_weeks: Optional[int] = None
     cost_total: Optional[float] = None
     cost_currency: Optional[str] = None
+    cost_source_total: Optional[float] = None
+    cost_source_currency: Optional[str] = None
     # требования: constant_id -> option ("required" | "preferred")
     backgrounds: Dict[int, str] = field(default_factory=dict)
     skills: Dict[int, str] = field(default_factory=dict)

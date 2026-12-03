@@ -19,6 +19,8 @@ export function FormRenderer({ step, options, initialValues, onNext, onBack, onD
   const { values, errors, visibleFields, update, validate, sanitized } = useFormState(step, initialValues);
   const [busy, setBusy] = useState(false);
   const hasRequired = visibleFields.some((f) => f.required);
+  const legacyBudget = getPath(values, "financial.max_budget_eur");
+  const rubleBudget = getPath(values, "financial.max_budget_rub");
 
   const submit = async () => {
     if (!validate()) return;
@@ -65,6 +67,9 @@ export function FormRenderer({ step, options, initialValues, onNext, onBack, onD
             }}
           />
           {f.help && <span className="field__hint">{f.help}</span>}
+          {f.maps_to === "financial.max_budget_rub" && rubleBudget == null && typeof legacyBudget === "number" && (
+            <span className="field__hint">Сохранён лимит {legacyBudget} €. Можно заменить его лимитом в рублях.</span>
+          )}
           {errors[f.id] && <span className="field__error">{errors[f.id]}</span>}
         </div>
       ))}

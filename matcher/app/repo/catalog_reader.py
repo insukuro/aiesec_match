@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 import threading
@@ -44,6 +45,8 @@ def build_opportunity(row: dict, reqs: List[dict]) -> Opportunity:
         duration_weeks=row.get("duration_weeks"),
         cost_total=float(row["cost_total"]) if row.get("cost_total") is not None else None,
         cost_currency=row.get("cost_currency"),
+        cost_source_total=float(row["cost_source_total"]) if row.get("cost_source_total") is not None else None,
+        cost_source_currency=row.get("cost_source_currency"),
     )
     for r in reqs:
         cid = int(r["constant_id"])
@@ -76,6 +79,9 @@ class FakeCatalogReader:
             o for o in self._all
             if o.programme_kind == programme_kind and o.is_open and o.available_openings > 0
         ]
+
+    def rub_per_eur(self) -> Decimal | None:
+        return None
 
 
 class DbCatalogReader:
@@ -114,8 +120,10 @@ class DbCatalogReader:
                 conn.execute(text("SET TRANSACTION READ ONLY"))
                 rows = conn.execute(
                     text("""
-                        SELECT * FROM catalog.opportunity_v1
-                        WHERE programme_kind = :k AND is_open AND available_openings > 0
+                        SELECT o.*, fee.cost_source_total, fee.cost_source_currency
+                        FROM catalog.opportunity_v1 o
+                        LEFT JOIN catalog.opportunity_fee_v1 fee USING (opportunity_id)
+                        WHERE o.programme_kind = :k AND o.is_open AND o.available_openings > 0
                         ORDER BY opportunity_id
                     """),
                     {"k": programme_kind},
@@ -137,6 +145,12 @@ class DbCatalogReader:
 
         return [build_opportunity(dict(r), reqs[r["opportunity_id"]]) for r in rows]
 
+    def rub_per_eur(self) -> Decimal | None:
+        with self._engine.connect() as conn:
+            return conn.execute(text("""
+                SELECT rub_per_unit FROM catalog.rub_exchange_rate_v1 WHERE currency = 'EUR'
+            """)).scalar_one_or_none()
+
 
 class CachedCatalogReader:
     """Держит ответ list_open в памяти ttl_s секунд, чтобы не читать БД на каждый запрос.
@@ -155,6 +169,9 @@ class CachedCatalogReader:
     def _fresh(self, kind: str):
         hit = self._data.get(kind)
         return hit[1] if hit and self._clock() - hit[0] < self._ttl else None
+
+    def rub_per_eur(self) -> Decimal | None:
+        return self._inner.rub_per_eur()
 
     def list_open(self, programme_kind: str) -> List[Opportunity]:
         rows = self._fresh(programme_kind)

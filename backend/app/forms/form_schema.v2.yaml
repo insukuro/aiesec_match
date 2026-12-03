@@ -1,4 +1,4 @@
-version: "4"
+version: "5"
 
 steps:
   - id: programmes
@@ -144,8 +144,8 @@ steps:
 
       - id: financial_budget
         kind: number
-        label: "Максимальный бюджет, €"
-        validation: { min: 0, max: 10000, step: 50 }
-        help: "Взносы в других валютах показываем отдельно от сравнения с бюджетом."
+        label: "Максимальный бюджет, ₽"
+        validation: { min: 0 }
+        help: "Сравниваем со взносом для участников из России."
         show_if: { field: financial.willing_to_pay, op: eq, value: true }
-        maps_to: financial.max_budget_eur
+        maps_to: financial.max_budget_rub

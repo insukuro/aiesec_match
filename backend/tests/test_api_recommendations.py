@@ -22,6 +22,7 @@ def _profile_body(**over):
         "desired_countries": ["TR"],
         "duration": {"min_weeks": 6},
         "start_window": "asap",
+        "financial": {"willing_to_pay": True, "max_budget_rub": 35000},
         "motivation_text": "хочу",
     }
     base.update(over)
@@ -124,6 +125,7 @@ async def test_run_success_with_matcher(client, auth_headers, fake_matcher, cata
     profile = fake_matcher.calls[0]["profile"]
     assert profile["skill_ids"] == [11180] and profile["background_ids"] == [10239]
     assert profile["study"] == {"status": "bachelor"}
+    assert profile["financial"] == {"willing_to_pay": True, "max_budget_rub": 35000}
     assert "motivation_text" not in profile
     run_id = uuid.UUID(body["run_id"])
     saved = await session.get(RecommendationItem, (run_id, "talent", 2))

@@ -74,7 +74,7 @@ class MatchingService:
         }
         for section, fields in (
             ("study", ("status", "level", "field")),
-            ("financial", ("willing_to_pay", "max_budget_eur")),
+            ("financial", ("willing_to_pay", "max_budget_rub", "max_budget_eur")),
         ):
             if values := v.body.get(section):
                 snapshot[section] = {key: values[key] for key in fields if key in values}

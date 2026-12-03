@@ -19,7 +19,6 @@ def hard_filter(opps: List[Opportunity], p: Profile, filters: MatchFilters,
     langs = p.languages_for(min_english)
     countries = {code.strip().upper() for code in filters.country_codes if code.strip()} or p.desired_countries
     excluded = set(filters.exclude_opportunity_ids)
-    budget_currencies = ("EUR",) if require_known_currency else ("EUR", None)
     out = []
     for o in opps:
         if not is_open_for_applications(o, today):
@@ -35,12 +34,13 @@ def hard_filter(opps: List[Opportunity], p: Profile, filters: MatchFilters,
         if o.study_levels and p.study_level_ids and not (o.study_levels & p.study_level_ids):
             continue
         # бюджет: платная вакансия и кандидат не готов платить или не укладывается
-        if o.cost_total and o.cost_total > 0:
-            if p.willing_to_pay is False:
-                continue
-            if (p.max_budget_eur is not None and o.cost_currency in budget_currencies
-                    and o.cost_total > p.max_budget_eur):
-                continue
+        amount = o.cost_total if o.cost_total is not None else o.cost_source_total
+        if p.willing_to_pay is False and amount is not None and amount > 0:
+            continue
+        currency = o.cost_currency if require_known_currency else o.cost_currency or "EUR"
+        budget = p.budget_for(currency)
+        if o.cost_total is not None and budget is not None and o.cost_total > budget:
+            continue
         if countries and (o.country_code or "").strip().upper() not in countries:
             continue
         if o.opportunity_id in excluded:

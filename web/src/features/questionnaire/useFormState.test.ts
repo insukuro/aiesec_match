@@ -58,6 +58,15 @@ describe("useFormState", () => {
     expect(getPath(result.current.sanitized, "financial.max_budget_eur")).toBeUndefined();
   });
 
+  it("replaces a legacy EUR budget after a new RUB budget is entered", () => {
+    const { result } = renderHook(() => useFormState(step, {
+      financial: { willing_to_pay: true, max_budget_eur: 450 },
+    }));
+    act(() => result.current.update("financial_budget", "financial.max_budget_rub", 20000));
+    expect(getPath(result.current.sanitized, "financial.max_budget_rub")).toBe(20000);
+    expect(getPath(result.current.sanitized, "financial.max_budget_eur")).toBeUndefined();
+  });
+
   it("stripEmpty: пустые значения выпадают", () => {
     const { result } = renderHook(() => useFormState(step, {}));
     act(() => result.current.update("f_req", undefined, "x"));

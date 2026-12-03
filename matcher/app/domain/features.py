@@ -45,9 +45,10 @@ def duration_score(o: Opportunity, p: Profile) -> float:
 def cost_score(o: Opportunity, p: Profile) -> float:
     if o.cost_total == 0:
         return 1.0
-    if o.cost_total is None or p.max_budget_eur is None or o.cost_currency not in (None, "EUR"):
+    budget = p.budget_for(o.cost_currency or "EUR")
+    if o.cost_total is None or budget is None:
         return NEUTRAL
-    return 1.0 if o.cost_total <= p.max_budget_eur else 0.0
+    return 1.0 if o.cost_total <= budget else 0.0
 
 
 def freshness_score(o: Opportunity, today: date) -> float:

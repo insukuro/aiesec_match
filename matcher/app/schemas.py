@@ -26,6 +26,7 @@ class Financial(BaseModel):
     model_config = ConfigDict(extra="allow")
     willing_to_pay: Optional[bool] = None
     max_budget_eur: Optional[float] = Field(None, ge=0)
+    max_budget_rub: Optional[float] = Field(None, ge=0)
 
 
 class ProfileSnapshot(BaseModel):

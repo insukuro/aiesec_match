@@ -4,7 +4,6 @@ import logging
 from collections import Counter
 
 from ..client import AiesecClient, NotSupported
-from ..models import utcnow
 from .ingest import Ingestor
 
 log = logging.getLogger("aiesec.sync.gapfill")
@@ -16,13 +15,9 @@ def gap_fill(
 ) -> None:
     if len(ids) <= ingestor.settings.gap_fill_max:
         try:
+            rows = [raw for oid in ids if (raw := client.get_opportunity(oid))]
             with ingestor.Session() as s:
-                now = utcnow()
-                for oid in ids:
-                    raw = client.get_opportunity(oid)
-                    if raw:
-                        stats[ingestor.upsert_one(s, raw, "gap_fill", True, now.date(), now)] += 1
-                s.commit()
+                ingestor.ingest_page(s, rows, "gap_fill", stats, set(), full=True)
             stats["gap_fill"] = "by_id"
             return
         except NotSupported:

@@ -48,6 +48,11 @@ def match(req: MatchRequest,
         raise HTTPException(422, detail={"type": "profile-incomplete", "missing": ["programmes"]})
 
     p = build_profile(req.profile)
+    if p.max_budget_eur is not None and p.max_budget_rub is None:
+        try:
+            p.rub_per_eur = reader.rub_per_eur()
+        except Exception:
+            log.exception("EUR rate unavailable; legacy budget can only be compared with EUR fees")
     today = date.today()
     groups = []
     for kind in prior:

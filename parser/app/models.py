@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import os
 from datetime import date, datetime, timezone
+from decimal import Decimal
 
 from sqlalchemy import (
-    JSON, Boolean, Date, DateTime, Float, Integer, String, Text, create_engine,
+    JSON, Boolean, Date, DateTime, Float, Integer, Numeric, String, Text, create_engine,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
@@ -60,6 +61,9 @@ class Opportunity(Base):
     experience_type: Mapped[str | None] = mapped_column(String(100))
     cost_total: Mapped[float | None] = mapped_column(Float)
     cost_currency: Mapped[str | None] = mapped_column(String(10))
+    cost_source_total: Mapped[Decimal | None] = mapped_column(Numeric)
+    cost_source_currency: Mapped[str | None] = mapped_column(String(10))
+    cost_fx_date: Mapped[date | None] = mapped_column(Date)
 
     # ИЗМЕНЕНО: строка -> DateTime, индексируется — база инкрементального синка
     remote_updated_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)

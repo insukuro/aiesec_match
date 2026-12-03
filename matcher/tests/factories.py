@@ -22,6 +22,9 @@ class ListReader:
     def list_open(self, kind):
         return [o for o in self.opps if o.programme_kind == kind]
 
+    def rub_per_eur(self):
+        return None
+
 
 class BrokenReader:
     def list_open(self, kind):

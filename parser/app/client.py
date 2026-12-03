@@ -18,6 +18,8 @@ from .errors import AiesecError, AuthError, GQLError, NotSupported  # noqa: F401
 log = logging.getLogger("aiesec.client")
 
 SEARCH_FIELDS = ["searchOpportunities", "opportunities"]
+RUSSIA_MC_ID = 1618
+MARKET_PRICE_FIELDS = {"opportunity_cost", "fee_and_health_insurance"}
 
 # вложенные объекты -> какие поля из них берём (если есть в схеме)
 NESTED_PREFERRED = {
@@ -37,7 +39,7 @@ SLOT_DATE_FIELDS = {"start_date", "end_date", "status"}
 SLIM_FIELDS = {
     "id", "status", "current_status", "available_openings", "applicants_count",
     "accepted_count", "applications_close_date", "earliest_start_date", "latest_end_date", "duration",
-    "available_slots",
+    "available_slots", "opportunity_cost",
 }
 
 TYPE_FRAG = "fragment T on __Type{kind name ofType{kind name ofType{kind name ofType{kind name}}}}"
@@ -336,7 +338,11 @@ class AiesecClient:
             elif base["kind"] == "SCALAR":
                 if base["name"] == "JSON" and name not in JSON_KEEP:
                     continue
-                parts.append(name)
+                if name in MARKET_PRICE_FIELDS:
+                    if "mc_id" in self.arg_types(f):
+                        parts.append(f"{name}(mc_id:{RUSSIA_MC_ID})")
+                else:
+                    parts.append(name)
             elif base["kind"] == "OBJECT" and name == "available_slots":
                 if SLOT_DATE_FIELDS <= self._scalar_names(base["name"]) - self.broken_fields:
                     parts.append("available_slots{start_date end_date status}")

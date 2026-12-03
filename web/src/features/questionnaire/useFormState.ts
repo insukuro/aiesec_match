@@ -23,9 +23,14 @@ export function useFormState(step: FormStep, initial: Record<string, unknown>) {
   const update = useCallback((fieldId: string, mapsTo: string | undefined, value: unknown) => {
     setValues((prev) => {
       const next = setPath(prev, mapsTo ?? fieldId, value);
-      return mapsTo === "financial.willing_to_pay" && value !== true
-        ? setPath(next, "financial.max_budget_eur", undefined)
-        : next;
+      if (mapsTo === "financial.willing_to_pay" && value !== true) {
+        const withoutRubles = setPath(next, "financial.max_budget_rub", undefined);
+        return setPath(withoutRubles, "financial.max_budget_eur", undefined);
+      }
+      if (mapsTo === "financial.max_budget_rub") {
+        return setPath(next, "financial.max_budget_eur", undefined);
+      }
+      return next;
     });
     setErrors((prev) => ({ ...prev, [fieldId]: "" }));
   }, []);

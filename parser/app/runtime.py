@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
@@ -11,6 +12,7 @@ from sqlalchemy.orm import sessionmaker
 from .auth import OAuthRefresher
 from .client import AiesecClient
 from .config import Settings, Targets
+from .exchange_rates import refresh_rates
 from .models import make_session_factory
 from .sync import SyncService
 from .tokens import (
@@ -63,6 +65,8 @@ async def lifespan(_: FastAPI):
         scheduler.add_job(service.run_now, "interval", args=["reconcile"],
                           hours=settings.reconcile_interval_hours, id="reconcile", **kw)
         scheduler.add_job(service.expire_by_deadline, "interval", hours=1, id="expire", **kw)
+        scheduler.add_job(refresh_rates, "interval", args=[SessionLocal], hours=6,
+                          id="exchange_rates", next_run_time=datetime.now(timezone.utc), **kw)
         if client.can_refresh:
             scheduler.add_job(token_keepalive, "interval", minutes=15, id="token_keepalive", **kw)
         if not service.has_bootstrapped():

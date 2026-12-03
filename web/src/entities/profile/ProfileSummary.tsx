@@ -13,7 +13,13 @@ export function ProfileSummary({ profile }: { profile: ProfileOut }) {
   if (profile.work_experience) rows.push(["Опыт работы", profile.work_experience]);
   if (profile.desired_countries?.length) rows.push(["Страны", profile.desired_countries.join(", ")]);
   if (profile.duration?.max_weeks) rows.push(["Срок", `до ${profile.duration.max_weeks} нед.`]);
-  if (profile.financial?.willing_to_pay) rows.push(["Готов платить", profile.financial.max_budget_eur ? `до ${profile.financial.max_budget_eur} €` : "да"]);
+  if (profile.financial?.willing_to_pay) {
+    const { max_budget_rub, max_budget_eur } = profile.financial;
+    let budget = "да";
+    if (max_budget_rub != null) budget = `до ${max_budget_rub} ₽`;
+    else if (max_budget_eur != null) budget = `до ${max_budget_eur} €`;
+    rows.push(["Готов платить", budget]);
+  }
   if (profile.abroad_experience != null) rows.push(["Опыт за границей", profile.abroad_experience ? "да" : "нет"]);
 
   return (

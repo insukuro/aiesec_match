@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from ..client import AiesecError
 from ..config import Settings, Targets
+from ..exchange_rates import Rates, ruble_cost, stored_rates
 from ..models import Opportunity, utcnow
 from ..normalize import normalize
 
@@ -42,10 +43,18 @@ class Ingestor:
 
     def upsert_one(
         self, s: Session, raw: dict, source: str, full: bool, today: date, now: datetime,
+        rates: Rates | None,
     ) -> str:
         d = normalize(raw, full=full)
         ok, reason = self.actuality(d, today, check_target=full)
         row = s.get(Opportunity, d["opportunity_id"])
+
+        if "cost_source_total" in d:
+            amount, currency = d["cost_source_total"], d["cost_source_currency"]
+            converted = ruble_cost(amount, currency, rates)
+            same_fee = row is not None and (amount, currency) == (row.cost_source_total, row.cost_source_currency)
+            if converted["cost_total"] is not None or not same_fee or amount is None:
+                d.update(converted)
 
         if row is None:
             if not ok:
@@ -73,9 +82,10 @@ class Ingestor:
         stats: Counter, seen: set[int], full: bool,
     ) -> None:
         today, now = date.today(), utcnow()
+        rates = stored_rates(s)
         for raw in rows:
             seen.add(int(raw["id"]))
-            stats[self.upsert_one(s, raw, source, full, today, now)] += 1
+            stats[self.upsert_one(s, raw, source, full, today, now, rates)] += 1
         s.commit()
 
     def close_missing(

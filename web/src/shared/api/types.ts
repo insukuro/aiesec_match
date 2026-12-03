@@ -52,7 +52,7 @@ export interface ProfileData {
   desired_countries: string[] | null;
   duration: { min_weeks?: number; max_weeks?: number } | null;
   start_window: string | null;
-  financial: { willing_to_pay: boolean; max_budget_eur?: number; needs_stipend: boolean } | null;
+  financial: { willing_to_pay: boolean; max_budget_rub?: number; max_budget_eur?: number; needs_stipend: boolean } | null;
   abroad_experience: boolean | null;
   nationality: string | null;
   experience_text: string | null;
@@ -118,7 +118,7 @@ export interface OpportunityCard {
   organisation_name: string | null;
   capacity: { openings: number; available_openings: number; applicants_count: number; accepted_count: number };
   duration_weeks: number | null;
-  cost: { amount: number; currency: string } | null;
+  cost: { amount: number; currency: string; fx_date?: string | null } | null;
   requirements: Array<{ kind: string; constant_id: number; name: string; parent_name: string | null; option: string | null }>;
   date_opened: string | null;
   applications_close_date: string | null;
