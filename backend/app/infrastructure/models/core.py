@@ -120,6 +120,7 @@ class RecommendationRun(Base):
     model_versions: Mapped[dict | None] = mapped_column(JSONB)
     catalog_watermark: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     total_candidates: Mapped[int | None] = mapped_column(Integer)
+    group_totals: Mapped[dict[str, int] | None] = mapped_column(JSONB)
     idempotency_key: Mapped[str] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -140,7 +141,7 @@ class RecommendationItem(Base):
     opportunity_id: Mapped[int] = mapped_column(Integer)
     family_key: Mapped[str | None] = mapped_column(String(120))
     score: Mapped[Decimal] = mapped_column(Numeric(5, 4))
-    label: Mapped[str | None] = mapped_column(String(16))          # ← новое
+    label: Mapped[str | None] = mapped_column(String(16))
     breakdown: Mapped[dict] = mapped_column(JSONB, default=dict)
     reasons: Mapped[list] = mapped_column(JSONB, default=list)
 

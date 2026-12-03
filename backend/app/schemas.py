@@ -2,11 +2,12 @@ from datetime import date, datetime
 import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, PositiveInt, field_validator
 
 from .domain.age import validate_birth_date
 
 ProgrammeKind = Literal["talent", "teacher", "volunteer"]
+MatchLabel = Literal["excellent", "good", "fair"]
 ConsentKind = Literal["pd_processing", "marketing"]
 
 _PASSWORD_RE = re.compile(r"^(?=.*[A-Za-z])(?=.*\d).+$")
@@ -131,6 +132,8 @@ class ProfileIn(BaseModel):
     work_experience: Literal["none", "1_2_years", "3_5_years", "5_plus_years"] | None = None
     spheres: list[str] | None = None
     activities: list[str] | None = None
+    background_ids: list[PositiveInt] | None = None
+    skill_ids: list[PositiveInt] | None = None
     desired_countries: list[str] | None = None
     duration: dict[str, int] | None = None
     start_window: str | None = None
@@ -139,6 +142,17 @@ class ProfileIn(BaseModel):
     nationality: str | None = None
     experience_text: str | None = Field(default=None, max_length=2000)
     motivation_text: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("duration")
+    @classmethod
+    def _check_duration(cls, value: dict[str, int] | None) -> dict[str, int] | None:
+        if value:
+            lo, hi = value.get("min_weeks"), value.get("max_weeks")
+            if any(bound is not None and bound < 0 for bound in (lo, hi)):
+                raise ValueError("duration bounds must be non-negative")
+            if lo is not None and hi is not None and lo > hi:
+                raise ValueError("minimum duration must not exceed maximum duration")
+        return value
 
     @field_validator("birth_date")
     @classmethod
@@ -214,7 +228,7 @@ class RecommendationRunSummary(BaseModel):
 class RecItem(BaseModel):
     rank: int
     score: float
-    label: str | None = None 
+    label: MatchLabel | None = None
     family: dict[str, Any]
     opportunity: OpportunityCard
     reasons: list[dict[str, Any]]

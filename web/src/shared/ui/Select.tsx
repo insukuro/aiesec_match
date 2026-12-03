@@ -1,6 +1,7 @@
 import type { FormOption } from "../api/types";
 
 export interface SelectProps {
+  id?: string;
   options: FormOption[];
   value: string | null;
   onChange: (v: string | null) => void;
@@ -8,11 +9,11 @@ export interface SelectProps {
   allowCustom?: boolean;
 }
 
-export function Select({ options, value, onChange, placeholder = "Выберите", allowCustom = false }: SelectProps) {
+export function Select({ id, options, value, onChange, placeholder = "Выберите", allowCustom = false }: SelectProps) {
   const isCustom = allowCustom && value !== null && !options.some((o) => o.code === value);
   return (
     <div className="ui-select">
-      <select value={isCustom ? "__custom__" : value ?? ""} onChange={(e) => {
+      <select id={id} value={isCustom ? "__custom__" : value ?? ""} onChange={(e) => {
         const v = e.target.value;
         onChange(v === "" ? null : v === "__custom__" ? "" : v);
       }}>

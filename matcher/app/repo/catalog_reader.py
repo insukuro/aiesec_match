@@ -31,6 +31,7 @@ def build_opportunity(row: dict, reqs: List[dict]) -> Opportunity:
         title=row.get("title") or "",
         family_key=row.get("family_key"),
         country_code=row.get("country_code"),
+        country_name=row.get("country_name"),
         lc_id=row.get("lc_id"),
         is_open=bool(row.get("is_open", True)),
         openings=row.get("openings") or 0,
@@ -39,6 +40,7 @@ def build_opportunity(row: dict, reqs: List[dict]) -> Opportunity:
         accepted_count=row.get("accepted_count") or 0,
         date_opened=_d(row.get("date_opened")),
         applications_close_date=_d(row.get("applications_close_date")),
+        earliest_start_date=_d(row.get("earliest_start_date")),
         duration_weeks=row.get("duration_weeks"),
         cost_total=float(row["cost_total"]) if row.get("cost_total") is not None else None,
         cost_currency=row.get("cost_currency"),
@@ -46,11 +48,13 @@ def build_opportunity(row: dict, reqs: List[dict]) -> Opportunity:
     for r in reqs:
         cid = int(r["constant_id"])
         kind = r["kind"]
+        if r.get("constant_name"):
+            opp.requirement_names[kind, cid] = r["constant_name"]
         if kind in KIND_TO_FIELD:
             getattr(opp, KIND_TO_FIELD[kind])[cid] = r.get("option") or "required"
         elif kind == "study_level":
             opp.study_levels.add(cid)
-        elif kind == "nationality":
+        elif kind == "nationality" and r.get("option") == "required":
             opp.nationalities.add(cid)
     return opp
 
@@ -122,7 +126,7 @@ class DbCatalogReader:
                 if ids:
                     for r in conn.execute(
                         text("""
-                            SELECT opportunity_id, kind, constant_id, option
+                            SELECT opportunity_id, kind, constant_id, option, constant_name
                             FROM catalog.opportunity_requirement_v1
                             WHERE opportunity_id = ANY(:ids)
                             ORDER BY opportunity_id, kind, constant_id

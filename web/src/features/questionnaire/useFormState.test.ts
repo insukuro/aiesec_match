@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useFormState } from "./useFormState";
 import type { FormStep } from "../../shared/api/types";
+import { getPath } from "../../shared/lib/get";
 
 const step: FormStep = {
   id: "s",
@@ -44,6 +45,17 @@ describe("useFormState", () => {
     const { result } = renderHook(() => useFormState(step, {}));
     act(() => result.current.update("f_dur", "duration", ["8", "6", "12"]));
     expect(result.current.sanitized.duration).toEqual({ min_weeks: 6, max_weeks: 12 });
+  });
+
+  it("stores open-ended durations and clears budget when the preference is withdrawn", () => {
+    const { result } = renderHook(() => useFormState(step, {
+      duration: { min_weeks: 6, max_weeks: 12 },
+      financial: { willing_to_pay: true, max_budget_eur: 450 },
+    }));
+    act(() => result.current.update("duration_min", "duration.min_weeks", null));
+    act(() => result.current.update("financial_willing", "financial.willing_to_pay", null));
+    expect(result.current.sanitized.duration).toEqual({ max_weeks: 12 });
+    expect(getPath(result.current.sanitized, "financial.max_budget_eur")).toBeUndefined();
   });
 
   it("stripEmpty: пустые значения выпадают", () => {

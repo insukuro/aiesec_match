@@ -15,6 +15,7 @@ REASON_CODES = {"background_match", "skill_match", "language_preferred", "city_p
 
 # Ровно то тело, которое собирает бэкенд (recommendations.create_run)
 BACKEND_PAYLOAD = {
+    "strategy": "weighted_v1",
     "request_id": "0b7f5c0e-6f4e-4d0e-9d39-5c1f0e3f5a11",
     "profile_id": "5f2b6c1e9a3d4e7f8a1b2c3d4e5f6a7b",
     "profile": {
@@ -34,11 +35,12 @@ BACKEND_PAYLOAD = {
 @pytest.fixture
 def response(make_client):
     opps = [
-        make_opp(1, title="Секретное название", backgrounds={10253: "required"}, skills={10161: "required"},
+        make_opp(1, country_code="TR", title="Секретное название",
+                 backgrounds={10253: "required"}, skills={10161: "required"},
                  languages={10018: "required"}, duration_weeks=8, cost_total=0, date_opened=date.today(),
                  family_key="fam#1"),
-        make_opp(2, backgrounds={99999: "required"}, family_key="fam#1"),
-        make_opp(3, applicants_count=300, openings=1, available_openings=1),
+        make_opp(2, country_code="TR", backgrounds={99999: "required"}, family_key="fam#1"),
+        make_opp(3, country_code="TR", applicants_count=300, openings=1, available_openings=1),
     ]
     r = make_client(opps).post("/v1/match", json=BACKEND_PAYLOAD)
     assert r.status_code == 200, r.text
@@ -90,7 +92,7 @@ def test_reasons_shape(response):
 
 def test_no_reasons_when_explain_false(make_client):
     body = {**BACKEND_PAYLOAD, "explain": False}
-    r = make_client([make_opp(1, cost_total=0)]).post("/v1/match", json=body)
+    r = make_client([make_opp(1, country_code="TR", cost_total=0)]).post("/v1/match", json=body)
     assert r.json()["groups"][0]["items"][0]["reasons"] == []
 
 def test_response_has_no_vacancy_cards(response):
@@ -98,14 +100,14 @@ def test_response_has_no_vacancy_cards(response):
     assert "Секретное название" not in str(response)
 
 def test_same_request_gives_same_result(make_client):
-    c = make_client([make_opp(i, applicants_count=i) for i in range(1, 30)])
+    c = make_client([make_opp(i, country_code="TR", applicants_count=i) for i in range(1, 30)])
     a = c.post("/v1/match", json=BACKEND_PAYLOAD).json()
     b = c.post("/v1/match", json=BACKEND_PAYLOAD).json()
     a.pop("took_ms"); b.pop("took_ms")
     assert a == b                                                       # ТЗ-M 2.8: детерминизм
 
 def test_ties_ordered_by_opportunity_id(make_client):
-    c = make_client([make_opp(i) for i in (9, 4, 7, 1)])
+    c = make_client([make_opp(i, country_code="TR") for i in (9, 4, 7, 1)])
     items = c.post("/v1/match", json=BACKEND_PAYLOAD).json()["groups"][0]["items"]
     assert [i["opportunity_id"] for i in items] == [1, 4, 7, 9]
 

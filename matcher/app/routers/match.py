@@ -1,19 +1,21 @@
 import logging
 import time
+from datetime import date
 from typing import Dict
 
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.config import Settings, get_settings
 from app.deps import get_catalog_reader
-from app.domain.filters import hard_filter
+from app.domain.filters import hard_filter, is_open_for_applications
 from app.domain.profile import build_profile
 from app.domain.scoring import rank_programme
 from app.schemas import MatchRequest, MatchResponse
 
 log = logging.getLogger("matcher")
 router = APIRouter(prefix="/v1", tags=["match"])
-STRATEGIES = {"weighted_v1"}
+DEFAULT_STRATEGY = "weighted_v2"
+STRATEGIES = {"weighted_v1", DEFAULT_STRATEGY}
 
 
 def route_programmes(req: MatchRequest) -> Dict[str, float]:
@@ -38,13 +40,15 @@ def match(req: MatchRequest,
           s: Settings = Depends(get_settings)):
     started = time.perf_counter()
 
-    if req.strategy and req.strategy not in STRATEGIES:
+    strategy = req.strategy or DEFAULT_STRATEGY
+    if strategy not in STRATEGIES:
         raise HTTPException(422, detail={"type": "unknown-strategy"})
     prior = route_programmes(req)
     if not prior:
         raise HTTPException(422, detail={"type": "profile-incomplete", "missing": ["programmes"]})
 
     p = build_profile(req.profile)
+    today = date.today()
     groups = []
     for kind in prior:
         min_en = s.min_english.get(kind, "B1")
@@ -53,12 +57,15 @@ def match(req: MatchRequest,
         except Exception as e:                       # БД недоступна
             log.exception("catalog read failed kind=%s", kind)
             raise HTTPException(503, detail={"type": "catalog-unavailable"}) from e
-        cands = hard_filter(opps, p, req.filters, min_en)
+        cands = hard_filter(opps, p, req.filters, min_en, today,
+                            require_known_currency=strategy == "weighted_v2")
+        reference_opps = [o for o in opps if is_open_for_applications(o, today)] if strategy == "weighted_v1" else None
         groups.append(rank_programme(cands, p, kind, p.languages_for(min_en),
                                      req.limit_per_programme, req.explain,
-                                     s.label_excellent, s.label_good))
+                                     s.label_excellent, s.label_good, today,
+                                     reference_opps=reference_opps, strategy=strategy))
 
     took = int((time.perf_counter() - started) * 1000)
     log.info("match profile_id=%s kinds=%s took_ms=%s", req.profile_id, list(prior), took)
-    return MatchResponse(request_id=req.request_id, profile_id=req.profile_id,
+    return MatchResponse(request_id=req.request_id, profile_id=req.profile_id, strategy=strategy,
                          programme_prior=prior, took_ms=took, groups=groups)

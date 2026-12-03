@@ -12,9 +12,10 @@ export interface FormRendererProps {
   onNext: (values: Record<string, unknown>) => Promise<void> | void;
   onBack?: () => void;
   onDirty?: () => void;
+  nextLabel?: string;
 }
 
-export function FormRenderer({ step, options, initialValues, onNext, onBack, onDirty }: FormRendererProps) {
+export function FormRenderer({ step, options, initialValues, onNext, onBack, onDirty, nextLabel = "Далее" }: FormRendererProps) {
   const { values, errors, visibleFields, update, validate, sanitized } = useFormState(step, initialValues);
   const [busy, setBusy] = useState(false);
   const hasRequired = visibleFields.some((f) => f.required);
@@ -42,7 +43,6 @@ export function FormRenderer({ step, options, initialValues, onNext, onBack, onD
     <form
       className="form"
       onSubmit={(e) => { e.preventDefault(); void submit(); }}
-      onChange={() => onDirty?.()}
       noValidate
     >
       <h2 className="form__step-title">{step.title}</h2>
@@ -59,7 +59,10 @@ export function FormRenderer({ step, options, initialValues, onNext, onBack, onD
             field={f}
             value={getPath(values, f.maps_to ?? f.id)}
             options={f.options_source ? options[f.options_source] ?? [] : f.options ?? []}
-            onChange={(v) => update(f.id, f.maps_to, v)}
+            onChange={(v) => {
+              update(f.id, f.maps_to, v);
+              onDirty?.();
+            }}
           />
           {f.help && <span className="field__hint">{f.help}</span>}
           {errors[f.id] && <span className="field__error">{errors[f.id]}</span>}
@@ -68,8 +71,8 @@ export function FormRenderer({ step, options, initialValues, onNext, onBack, onD
 
       <div className="form__actions">
         {onBack ? <Button variant="outline" onClick={onBack} disabled={busy}>Назад</Button> : <span />}
-        <Button type="submit" disabled={busy}>{busy ? "Сохраняем…" : "Далее"}</Button>
-        {!hasRequired && (
+        <Button type="submit" disabled={busy}>{busy ? "Сохраняем…" : nextLabel}</Button>
+        {!hasRequired && nextLabel === "Далее" && (
           <Button variant="text" onClick={() => void skip()} disabled={busy}>
             Пропустить
           </Button>

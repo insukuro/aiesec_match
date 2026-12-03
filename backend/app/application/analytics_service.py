@@ -6,17 +6,13 @@ from typing import Any
 from sqlalchemy import Date, case, func, literal, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..domain.completeness import matching_fields_count
 from ..infrastructure.models import (
     Feedback, Profile, ProfileVersion, RecommendationItem, RecommendationRun,
 )
 from ..schemas import AnalyticsOut
 
 PERIOD_DAYS = {"7d": 7, "30d": 30, "90d": 90, "all": None}
-EXPECTED_KEYS = [
-    "programmes", "english_level", "study", "work_experience",
-    "spheres", "activities", "desired_countries", "duration",
-    "start_window", "motivation_text", "financial",
-]
 
 
 class AnalyticsService:
@@ -28,8 +24,7 @@ class AnalyticsService:
 
         # 1. Заполненность профиля
         body = await self._profile_body(user_id)
-        filled = sum(1 for k in EXPECTED_KEYS if body.get(k) not in (None, "", [], {}))
-        total = len(EXPECTED_KEYS)
+        filled, total = matching_fields_count(body)
         percent = round(filled / total * 100) if total else 0
 
         # 2. Распределение по программам (последний успешный run)

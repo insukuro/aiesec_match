@@ -14,6 +14,7 @@ REQS = [
     {"kind": "language", "constant_id": 10018, "option": None},          # option пустой = required
     {"kind": "study_level", "constant_id": 10785, "option": None},
     {"kind": "nationality", "constant_id": 10463, "option": "required"},
+    {"kind": "nationality", "constant_id": 10353, "option": "preferred"},
     {"kind": "skill_development", "constant_id": 1, "option": None},     # не используем, не падаем
 ]
 

@@ -11,7 +11,7 @@ from ..config import get_settings
 from ..domain.completeness import missing_for_match
 from ..domain.scoring import programme_prior
 from ..errors import ProfileIncomplete, ProfileNotFound, RunNotFound
-from ..infrastructure.matcher_client import MatcherClient
+from ..infrastructure.matcher_client import MatcherClient, MatcherResult
 from ..infrastructure.repositories.catalog_repo import CatalogRepo
 from ..infrastructure.repositories.feedback_repo import FeedbackRepo
 from ..infrastructure.repositories.profile_repo import ProfileRepo
@@ -66,12 +66,18 @@ class MatchingService:
 
         snapshot = {
             k: v.body.get(k) for k in (
-                "programmes", "english_level", "study", "work_experience", "spheres",
-                "activities", "desired_countries", "duration", "start_window",
-                "financial", "nationality", "other_languages", "preferred_lc_ids",
+                "programmes", "english_level", "spheres",
+                "activities", "background_ids", "skill_ids", "desired_countries", "duration", "start_window",
+                "nationality", "other_languages", "preferred_lc_ids",
             )
             if v.body.get(k) is not None
         }
+        for section, fields in (
+            ("study", ("status", "level", "field")),
+            ("financial", ("willing_to_pay", "max_budget_eur")),
+        ):
+            if values := v.body.get(section):
+                snapshot[section] = {key: values[key] for key in fields if key in values}
 
         f = body.filters or {}
         user_excluded = set(f.get("exclude_opportunity_ids", []))
@@ -89,10 +95,11 @@ class MatchingService:
             },
             "limit_per_programme": body.limit_per_programme,
             "explain": True,
+            "strategy": body.strategy,
         }
 
         try:
-            result = await self._matcher.match(payload)
+            result = MatcherResult.from_response(await self._matcher.match(payload))
         except Exception as e:
             run.state = "failed"
             run.error = str(e)
@@ -101,32 +108,33 @@ class MatchingService:
             raise
 
         watermark = await self._catalog.current_watermark()
-        groups = result.get("groups", [])
-        all_ids = [it["opportunity_id"] for g in groups for it in g["items"]]
+        all_ids = [item.opportunity_id for group in result.groups for item in group.items]
         cards = await self._catalog.fetch_cards(all_ids)
 
-        for g in groups:
-            for rank, it in enumerate(g["items"], start=1):
-                c = cards.get(it["opportunity_id"])
+        for group in result.groups:
+            for item in group.items:
+                c = cards.get(item.opportunity_id)
                 if c is None or not c.is_open:
                     continue
                 await self._runs.add_item(
                     run_id=run.run_id,
-                    programme_kind=g["programme_kind"],
-                    rank=rank,
-                    opportunity_id=it["opportunity_id"],
+                    programme_kind=group.programme_kind,
+                    rank=item.rank,
+                    opportunity_id=item.opportunity_id,
                     family_key=c.family_key,
-                    score=it["score"],
-                    label=it.get("label"),                       # ← новое: matcher уже посчитал
-                    breakdown=it.get("breakdown", {}),
-                    reasons=it.get("reasons", []),
+                    score=item.score,
+                    label=item.label,
+                    breakdown=item.breakdown,
+                    reasons=item.reasons,
                 )
 
         run.state = "succeeded"
         run.finished_at = datetime.now(timezone.utc)
         run.catalog_watermark = watermark
-        run.programme_prior = programme_prior(result.get("programme_prior"))
-        run.total_candidates = sum(g.get("total_candidates", 0) for g in groups)
+        run.strategy = result.strategy
+        run.programme_prior = list(result.programme_prior)
+        run.group_totals = {group.programme_kind: group.total_candidates for group in result.groups}
+        run.total_candidates = sum(run.group_totals.values())
         await self._s.commit()
 
         return await self._assemble(run)
@@ -170,7 +178,10 @@ class MatchingService:
         hidden = set(await self._feedback.ids_by_signals(run.user_id, ["hidden", "disliked"]))
         liked = set(await self._feedback.ids_by_signals(run.user_id, ["liked"]))
 
-        groups: dict[str, dict] = {}
+        groups = {
+            kind: {"programme_kind": kind, "total_candidates": total, "items": []}
+            for kind, total in (run.group_totals or {}).items()
+        }
         for it in items:
             c = cards.get(it.opportunity_id)
             if c is None or not c.is_open:
@@ -183,7 +194,7 @@ class MatchingService:
             g["items"].append({
                 "rank": it.rank,
                 "score": float(it.score),
-                "label": it.label,                           # ← было: label(float(it.score))
+                "label": it.label,
                 "family": {"family_key": c.family_key, "siblings_count": 0},
                 "opportunity": card_dto(c, reqs.get(it.opportunity_id, [])),
                 "reasons": it.reasons,

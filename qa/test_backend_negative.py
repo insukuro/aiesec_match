@@ -193,7 +193,7 @@ def test_bug_b04_internal_api_is_not_open(http):
 def test_bug_b05_group_total_candidates_is_reported(user, catalog):
     """BUG-B-05: в ответе подбора total_candidates у группы всегда 0, strategy всегда null."""
     run = user.recommend().json()
-    assert run["strategy"] == "weighted_v1"
+    assert run["strategy"] == "weighted_v2"
     assert run["groups"] and run["groups"][0]["total_candidates"] >= 1
 
 @pytest.mark.bug

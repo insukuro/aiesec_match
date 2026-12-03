@@ -21,7 +21,12 @@ export function useFormState(step: FormStep, initial: Record<string, unknown>) {
   );
 
   const update = useCallback((fieldId: string, mapsTo: string | undefined, value: unknown) => {
-    setValues((prev) => setPath(prev, mapsTo ?? fieldId, value));
+    setValues((prev) => {
+      const next = setPath(prev, mapsTo ?? fieldId, value);
+      return mapsTo === "financial.willing_to_pay" && value !== true
+        ? setPath(next, "financial.max_budget_eur", undefined)
+        : next;
+    });
     setErrors((prev) => ({ ...prev, [fieldId]: "" }));
   }, []);
 
@@ -36,6 +41,15 @@ export function useFormState(step: FormStep, initial: Record<string, unknown>) {
       const num = f.validation;
       if (num?.min != null && typeof v === "number" && v < num.min) next[f.id] = `Минимум ${num.min}`;
       if (num?.max != null && typeof v === "number" && v > num.max) next[f.id] = `Максимум ${num.max}`;
+      if (f.maps_to?.startsWith("duration.") && typeof v === "number" && !Number.isInteger(v)) {
+        next[f.id] = "Укажите целое число недель";
+      }
+      if (f.maps_to === "duration.max_weeks") {
+        const min = getPath(values, "duration.min_weeks");
+        if (typeof min === "number" && typeof v === "number" && min > v) {
+          next[f.id] = "Верхняя граница должна быть не меньше нижней";
+        }
+      }
       if (f.kind === "date" && (f.maps_to === "birth_date" || f.id === "birth_date") && typeof v === "string") {
         const ageErr = validateAge(v);
         if (ageErr) next[f.id] = ageErr;
@@ -49,6 +63,9 @@ export function useFormState(step: FormStep, initial: Record<string, unknown>) {
     const raw = stripEmpty(values) as Record<string, unknown>;
     if (Array.isArray(raw.duration)) {
       raw.duration = convertDuration(raw.duration);
+    } else if (raw.duration && typeof raw.duration === "object") {
+      const bounds = Object.fromEntries(Object.entries(raw.duration).filter(([, value]) => value != null));
+      raw.duration = Object.keys(bounds).length ? bounds : null;
     }
     return raw;
   }, [values]);

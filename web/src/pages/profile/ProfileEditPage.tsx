@@ -67,6 +67,7 @@ export function ProfileEditPage() {
         options={optionsQ.data}
         initialValues={initial}
         onDirty={() => setDirty(true)}
+        nextLabel={stepIdx + 1 === steps.length ? "Сохранить анкету" : undefined}
         onNext={async (values) => {
           if (stepIdx + 1 < steps.length) {
             setStepIdx(stepIdx + 1);

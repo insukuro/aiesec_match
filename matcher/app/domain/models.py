@@ -26,3 +26,6 @@ class Opportunity:
     languages: Dict[int, str] = field(default_factory=dict)
     study_levels: Set[int] = field(default_factory=set)
     nationalities: Set[int] = field(default_factory=set)
+    country_name: Optional[str] = None
+    earliest_start_date: Optional[date] = None
+    requirement_names: Dict[tuple[str, int], str] = field(default_factory=dict)

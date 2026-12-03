@@ -39,11 +39,10 @@ STATIC_OPTIONS = {
     ],
 
     "start_window": [
-        {"code": "asap",            "label": "Как можно скорее"},
-        {"code": "within_3_months", "label": "В течение 3 месяцев"},
-        {"code": "within_6_months", "label": "В течение 6 месяцев"},
-        {"code": "later",           "label": "Позже"},
-        {"code": "unsure",          "label": "Пока не знаю"},
+        {"code": "asap",            "label": "В ближайшие 30 дней"},
+        {"code": "within_3_months", "label": "В ближайшие 90 дней"},
+        {"code": "within_6_months", "label": "В ближайшие 180 дней"},
+        {"code": "unsure",          "label": "Любой срок"},
     ],
 
     "spheres": [
@@ -156,6 +155,7 @@ class MetaService:
     async def form_options(self) -> dict:
         stats = await self._catalog.programme_stats()
         out = dict(STATIC_OPTIONS)
+        out.update(await self._catalog.matching_form_options())
         out["programmes"] = [
             {
                 "code": r["code"],

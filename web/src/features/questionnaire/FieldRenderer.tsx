@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { FormField, FormOption } from "../../shared/api/types";
 import { ChipGroup } from "../../shared/ui/ChipGroup";
 import { Segmented } from "../../shared/ui/Segmented";
@@ -18,11 +19,46 @@ export interface FieldRendererProps {
   onChange: (v: unknown) => void;
 }
 
+function selectedOptions(value: string[], options: FormOption[]): FormOption[] {
+  const byCode = new Map(options.map((option) => [option.code, option]));
+  return value.map((code) => byCode.get(code) ?? { code, label: `${code} (ранее выбрано)` });
+}
+
+function SearchChips({ id, options, value, onChange }: {
+  id: string; options: FormOption[]; value: string[]; onChange: (values: string[]) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const search = query.trim().toLowerCase();
+  const matching = options.filter((option) =>
+    !value.includes(option.code) && option.label.toLowerCase().includes(search),
+  );
+
+  return (
+    <div className="stack">
+      <TextField id={id} type="search" value={query} onChange={setQuery} placeholder="Введите название" />
+      <ChipGroup options={[...selectedOptions(value, options), ...matching.slice(0, 12)]}
+        value={value} onChange={onChange} />
+      {search && matching.length === 0 && <span className="muted">Совпадений нет</span>}
+    </div>
+  );
+}
+
 export function FieldRenderer({ id, field, value, options, onChange }: FieldRendererProps) {
   const widget = field.ui?.widget;
 
   switch (field.kind) {
     case "boolean":
+      if (widget === "segmented") {
+        return <Segmented
+          options={[
+            { code: "yes", label: "Да" },
+            { code: "no", label: "Нет" },
+            { code: "unsure", label: "Пока не знаю" },
+          ]}
+          value={value === true ? "yes" : value === false ? "no" : "unsure"}
+          onChange={(choice) => onChange(choice === "yes" ? true : choice === "no" ? false : null)}
+        />;
+      }
       return <Toggle value={Boolean(value)} onChange={onChange} />;
 
     case "date": {
@@ -102,6 +138,7 @@ export function FieldRenderer({ id, field, value, options, onChange }: FieldRend
       if (widget === "select") {
         return (
           <Select
+            id={id}
             options={options}
             value={value == null ? null : String(value)}
             onChange={onChange}
@@ -117,22 +154,30 @@ export function FieldRenderer({ id, field, value, options, onChange }: FieldRend
         />
       );
 
-    case "multi":
+    case "multi": {
+      const selected = Array.isArray(value) ? value.map(String) : [];
       if (widget === "cards") {
         return (
           <ProgrammeCards
             options={options}
-            value={Array.isArray(value) ? (value as string[]) : []}
+            value={selected}
             onChange={(arr: unknown) => onChange(arr)}
           />
         );
       }
+      if (widget === "search_chips") {
+        return <SearchChips id={id} options={options} value={selected} onChange={onChange} />;
+      }
+      const missing = selectedOptions(selected, options).filter((option) =>
+        !options.some((current) => current.code === option.code),
+      );
       return (
         <ChipGroup
-          options={options}
-          value={Array.isArray(value) ? (value as string[]) : []}
+          options={[...missing, ...options]}
+          value={selected}
           onChange={(arr) => onChange(arr)}
         />
       );
+    }
   }
 }

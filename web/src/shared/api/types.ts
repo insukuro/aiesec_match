@@ -47,6 +47,8 @@ export interface ProfileData {
   work_experience: "none" | "1_2_years" | "3_5_years" | "5_plus_years" | null;
   spheres: string[] | null;
   activities: string[] | null;
+  background_ids?: number[] | null;
+  skill_ids?: number[] | null;
   desired_countries: string[] | null;
   duration: { min_weeks?: number; max_weeks?: number } | null;
   start_window: string | null;
@@ -89,7 +91,7 @@ export interface FormField {
   show_if?: Condition;
   maps_to?: string;
   default?: unknown;
-  ui?: { widget?: "cards" | "chips" | "select" | "segmented" | "stepper" };
+  ui?: { widget?: "cards" | "chips" | "search_chips" | "select" | "segmented" | "stepper" };
 }
 
 export interface FormStep {
@@ -139,13 +141,20 @@ export interface Page<T> {
   offset: number;
 }
 
+export interface RecommendationReason {
+  code: string;
+  polarity: "positive" | "negative" | "neutral";
+  weight: number;
+  text: string;
+}
+
 export interface RecItem {
   rank: number;
   score: number;
   label?: MatchLabel | null; 
   family: { family_key: string | null; siblings_count: number };
   opportunity: OpportunityCard;
-  reasons: Array<{ code: string; polarity: "positive" | "negative"; weight: number; text: string }>;
+  reasons: RecommendationReason[];
   liked?: boolean;
   hidden?: boolean;
 }

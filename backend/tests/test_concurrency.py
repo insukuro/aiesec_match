@@ -52,7 +52,11 @@ async def test_idempotent_recommendation(client, monkeypatch):
     from app.infrastructure.matcher_client import MatcherClient
 
     async def fake_match(self, payload):
-        return {"programme_prior": ["talent"], "groups": []}
+        return {
+            "strategy": "weighted_v1",
+            "programme_prior": {"talent": 1.0},
+            "groups": [{"programme_kind": "talent", "total_candidates": 0, "items": []}],
+        }
 
     monkeypatch.setattr(MatcherClient, "match", fake_match)
 

@@ -1,9 +1,56 @@
 from __future__ import annotations
 
 import httpx
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from ..config import get_settings
 from ..errors import MatcherRejected, MatcherTimeout, MatcherUnavailable
+from ..schemas import MatchLabel, ProgrammeKind
+
+
+class MatcherItem(BaseModel):
+    opportunity_id: int
+    rank: int = Field(ge=1)
+    score: float = Field(ge=0, le=1)
+    label: MatchLabel
+    breakdown: dict[str, float] = Field(default_factory=dict)
+    reasons: list[dict] = Field(default_factory=list)
+
+
+class MatcherGroup(BaseModel):
+    programme_kind: ProgrammeKind
+    total_candidates: int = Field(ge=0)
+    items: list[MatcherItem]
+
+    @model_validator(mode="after")
+    def check_items(self):
+        if len({item.rank for item in self.items}) != len(self.items):
+            raise ValueError("duplicate ranks")
+        if len(self.items) > self.total_candidates:
+            raise ValueError("more ranked items than candidates")
+        return self
+
+
+class MatcherResult(BaseModel):
+    strategy: str = Field(min_length=1, max_length=40)
+    programme_prior: dict[ProgrammeKind, float]
+    groups: list[MatcherGroup]
+
+    @model_validator(mode="after")
+    def check_groups(self):
+        kinds = {group.programme_kind for group in self.groups}
+        if len(kinds) != len(self.groups):
+            raise ValueError("duplicate programme groups")
+        if kinds != self.programme_prior.keys():
+            raise ValueError("programme groups differ from programme prior")
+        return self
+
+    @classmethod
+    def from_response(cls, response: object) -> MatcherResult:
+        try:
+            return cls.model_validate(response)
+        except ValidationError as exc:
+            raise MatcherUnavailable("invalid scoring result from matcher") from exc
 
 
 class MatcherClient:

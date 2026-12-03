@@ -1,5 +1,5 @@
 from typing import Dict, List, Literal, Optional
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 
 ProgrammeKind = Literal["talent", "teacher", "volunteer"]
 
@@ -36,6 +36,8 @@ class ProfileSnapshot(BaseModel):
     work_experience: Optional[str] = None
     spheres: List[str] = []
     activities: List[str] = []
+    background_ids: List[PositiveInt] = Field(default_factory=list)
+    skill_ids: List[PositiveInt] = Field(default_factory=list)
     desired_countries: List[str] = []
     duration: Optional[Duration] = None
     start_window: Optional[str] = None
@@ -60,7 +62,7 @@ class MatchRequest(BaseModel):
 
 class Reason(BaseModel):
     code: str
-    polarity: Literal["positive", "negative"]
+    polarity: Literal["positive", "negative", "neutral"]
     weight: float
     text: str
 

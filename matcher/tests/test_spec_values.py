@@ -48,7 +48,8 @@ def test_chance_smoothing_one_lucky_applicant_does_not_win():
 def test_score_is_weighted_sum_of_breakdown(make_client):
     c = make_client([make_opp(1, backgrounds={10253: "required"}, skills={10161: "required"},
                               languages={EN: "required"}, duration_weeks=8, cost_total=0)])
-    body = {"profile": {"programmes": ["talent"], "english_level": "B2", "spheres": ["marketing"],
+    body = {"strategy": "weighted_v1",
+            "profile": {"programmes": ["talent"], "english_level": "B2", "spheres": ["marketing"],
                         "duration": {"min_weeks": 6, "max_weeks": 10}}}
     item = c.post("/v1/match", json=body).json()["groups"][0]["items"][0]
     expected = sum(SPEC_WEIGHTS["talent"][k] * v for k, v in item["breakdown"].items())

@@ -61,7 +61,7 @@ class RunRepo:
         opportunity_id: int,
         family_key: str | None,
         score: float,
-        label: str | None,
+        label: str,
         breakdown: dict,
         reasons: list,
     ) -> None:

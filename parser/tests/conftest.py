@@ -79,7 +79,7 @@ class FakeClient:
     def _slim(r):
         keys = ("id", "status", "current_status", "available_openings", "applicants_count",
                 "accepted_count", "applications_close_date", "updated_at",
-                "earliest_start_date", "latest_end_date", "available_slots")
+                "earliest_start_date", "latest_end_date", "available_slots", "duration")
         return {k: r[k] for k in keys if k in r}
 
     def _match(self, r, f):

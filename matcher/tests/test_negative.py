@@ -75,7 +75,7 @@ def test_unknown_sphere_is_ignored_not_error(make_client):
     c = make_client([make_opp(1, backgrounds={10253: "required"})])
     r = c.post("/v1/match", json={"profile": {**OK_PROFILE, "spheres": ["космонавтика"]}})
     assert r.status_code == 200
-    assert r.json()["groups"][0]["items"][0]["breakdown"]["background"] == 0.0
+    assert "interest" not in r.json()["groups"][0]["items"][0]["breakdown"]
 
 def test_huge_exclude_list_ok(make_client):
     c = make_client([make_opp(1)])

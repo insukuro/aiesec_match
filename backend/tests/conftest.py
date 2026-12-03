@@ -190,7 +190,7 @@ async def fake_matcher(client):
     class FakeMatcher:
         def __init__(self):
             self.calls = []
-            self.response = {"programme_prior": [], "groups": []}
+            self.response = {"strategy": "weighted_v1", "programme_prior": {}, "groups": []}
             self.raise_exc = None
 
         async def match(self, payload):

@@ -1,6 +1,6 @@
 CHECK_FIELDS = [
-    "programmes", "english_level", "study.status", "work_experience",
-    "spheres_or_activities", "desired_countries", "duration", "start_window", "motivation_text",
+    "programmes", "birth_date", "english_level", "study.status", "nationality",
+    "spheres_or_activities", "background_ids", "skill_ids", "desired_countries", "duration", "start_window",
 ]
 
 
@@ -13,27 +13,17 @@ def _get(d: dict, path: str):
     return cur
 
 
+def matching_fields_count(body: dict) -> tuple[int, int]:
+    filled = sum(bool(_get(body, field)) for field in CHECK_FIELDS
+                 if field not in {"spheres_or_activities", "duration"})
+    filled += bool(body.get("spheres") or body.get("activities"))
+    filled += any(_get(body, f"duration.{bound}") is not None for bound in ("min_weeks", "max_weeks"))
+    return filled, len(CHECK_FIELDS)
+
+
 def completeness(body: dict) -> float:
-    hits = 0
-    if body.get("programmes"):
-        hits += 1
-    if _get(body, "english_level"):
-        hits += 1
-    if _get(body, "study.status"):
-        hits += 1
-    if _get(body, "work_experience"):
-        hits += 1
-    if body.get("spheres") or body.get("activities"):
-        hits += 1
-    if body.get("desired_countries"):
-        hits += 1
-    if _get(body, "duration.min_weeks") or _get(body, "duration.max_weeks"):
-        hits += 1
-    if _get(body, "start_window"):
-        hits += 1
-    if body.get("motivation_text"):
-        hits += 1
-    return round(hits / len(CHECK_FIELDS), 3)
+    filled, total = matching_fields_count(body)
+    return round(filled / total, 3)
 
 
 def missing_for_match(body: dict) -> list[str]:

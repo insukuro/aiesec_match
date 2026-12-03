@@ -6,14 +6,16 @@ from app.domain.completeness import CHECK_FIELDS, completeness, missing_for_matc
 
 FULL = {
     "programmes": ["talent"],
+    "birth_date": "2000-01-01",
     "english_level": "B2",
     "study": {"status": "bachelor"},
-    "work_experience": "1_2_years",
+    "nationality": "RU",
     "spheres": ["it"],
+    "background_ids": [10239],
+    "skill_ids": [11180],
     "desired_countries": ["TR"],
     "duration": {"min_weeks": 6},
     "start_window": "asap",
-    "motivation_text": "хочу",
 }
 
 
@@ -40,8 +42,7 @@ def test_duration_max_only():
 
 def test_partial_rounded():
     b = {"programmes": ["talent"], "english_level": "B2"}
-    # 2 / 9
-    assert completeness(b) == pytest.approx(0.222)
+    assert completeness(b) == pytest.approx(round(2 / len(CHECK_FIELDS), 3))
 
 
 def test_missing_for_match_empty_when_full():

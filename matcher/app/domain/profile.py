@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional, Set
@@ -9,6 +9,7 @@ from app.schemas import ProfileSnapshot
 
 CEFR = ["A1", "A2", "B1", "B2", "C1", "C2"]
 ENGLISH_ID = 10018
+START_WINDOWS = {"asap": 30, "within_3_months": 90, "within_6_months": 180}
 
 
 @lru_cache
@@ -31,6 +32,12 @@ class Profile:
     max_budget_eur: Optional[float]
     willing_to_pay: Optional[bool]
     preferred_lc_ids: Set[int]
+    desired_countries: Set[str] = field(default_factory=set)
+    reported_background_ids: Set[int] = field(default_factory=set)
+    reported_skill_ids: Set[int] = field(default_factory=set)
+    sphere_interests: Set[int] = field(default_factory=set)
+    activity_interests: Set[int] = field(default_factory=set)
+    start_within_days: Optional[int] = None
 
     def languages_for(self, min_english: str) -> Set[int]:
         """Английский засчитываем, только если уровень не ниже порога программы."""
@@ -48,6 +55,12 @@ def _sphere(name: str, tax: dict) -> dict:
         if key.endswith("*") and name.startswith(key[:-1]):
             return val
     return {}
+
+
+def _interest_ids(names: list[str], tax: dict) -> set[int]:
+    return {
+        cid for name in names for ids in _sphere(name, tax).values() for cid in ids
+    }
 
 
 def build_profile(s: ProfileSnapshot) -> Profile:
@@ -79,4 +92,10 @@ def build_profile(s: ProfileSnapshot) -> Profile:
         max_budget_eur=fin.max_budget_eur if fin else None,
         willing_to_pay=fin.willing_to_pay if fin else None,
         preferred_lc_ids=set(s.preferred_lc_ids),
+        desired_countries={code.strip().upper() for code in s.desired_countries if code.strip()},
+        reported_background_ids=set(s.background_ids),
+        reported_skill_ids=set(s.skill_ids),
+        sphere_interests=_interest_ids(s.spheres, tax),
+        activity_interests=_interest_ids(s.activities, tax),
+        start_within_days=START_WINDOWS.get(s.start_window) if s.start_window else None,
     )

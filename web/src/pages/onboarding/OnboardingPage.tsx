@@ -74,7 +74,7 @@ export function OnboardingPage() {
     try {
       await saveProfile.mutateAsync(values);
       await qc.invalidateQueries({ queryKey: qk.profile });
-      if (current.id === "final") {
+      if (idx + 1 === steps.length) {
         await refreshMe();
         nav(ROUTES.dashboard, { replace: true });
         return;
@@ -93,6 +93,7 @@ export function OnboardingPage() {
         options={optionsQ.data}
         initialValues={initial}
         onNext={onNext}
+        nextLabel={idx + 1 === steps.length ? "Сохранить анкету" : undefined}
         onBack={idx > 0 ? () => nav(ROUTES.onboarding(idx - 1)) : undefined}
       />
     </main>

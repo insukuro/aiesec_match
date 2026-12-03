@@ -1,5 +1,5 @@
 import math
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from datetime import date
 from typing import Dict, List, Set
 
@@ -62,18 +62,23 @@ def chance_scores(opps: List[Opportunity], a: float = 10.0) -> Dict[int, float]:
     """Шанс на принятие: сглаженная доля принятых × доля свободных мест, затем процентиль."""
     if not opps:
         return {}
-    apps = sum(o.applicants_count for o in opps)
-    p0 = sum(o.accepted_count for o in opps) / apps if apps else 0.0
+    applicants = [max(0, o.applicants_count) for o in opps]
+    accepted = [min(max(0, o.accepted_count), apps) for o, apps in zip(opps, applicants)]
+    total_applicants = sum(applicants)
+    p0 = sum(accepted) / total_applicants if total_applicants else 0.0
     raw = {}
-    for o in opps:
-        rate = (o.accepted_count + a * p0) / (o.applicants_count + a)
-        free = o.available_openings / o.openings if o.openings else 1.0
+    for o, apps, accepts in zip(opps, applicants, accepted):
+        rate = (accepts + a * p0) / (apps + a)
+        free = min(1.0, o.available_openings / o.openings) if o.openings > 0 else 1.0
         raw[o.opportunity_id] = rate * free
     values = sorted(raw.values())
     if values[0] == values[-1]:
         return {oid: NEUTRAL for oid in raw}
     n = len(values)
-    return {oid: bisect_left(values, v) / (n - 1) for oid, v in raw.items()}
+    return {
+        oid: (bisect_left(values, v) + bisect_right(values, v) - 1) / (2 * (n - 1))
+        for oid, v in raw.items()
+    }
 
 
 def compute_features(o: Opportunity, p: Profile, langs: Set[int],

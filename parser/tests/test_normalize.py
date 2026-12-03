@@ -38,11 +38,21 @@ def test_slot_dates_fill_each_missing_bound_independently():
 
 
 def test_unavailable_slots_preserve_dates_but_empty_slots_clear_them():
-    raw = {"id": "1", "earliest_start_date": None, "latest_end_date": None}
+    raw = {"id": "1", "earliest_start_date": None, "latest_end_date": None, "duration": None}
     partial = normalize(raw, full=False)
     assert "earliest_start_date" not in partial and "latest_end_date" not in partial
+    assert "duration" not in partial
     empty = normalize({**raw, "available_slots": []}, full=False)
     assert empty["earliest_start_date"] is None and empty["latest_end_date"] is None
+    assert empty["duration"] is None
+
+
+def test_explicit_duration_takes_precedence_over_slot_duration():
+    raw = {
+        "id": "1", "duration": 6,
+        "available_slots": [{"status": "live", "start_date": "2027-04-01", "end_date": "2027-05-27"}],
+    }
+    assert normalize(raw)["duration"] == 6
 
 
 def test_garbage_values_become_none():

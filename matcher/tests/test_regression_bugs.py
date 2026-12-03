@@ -53,7 +53,8 @@ def test_bug_m03_score_never_above_one(make_client):
     """BUG-M-03: из-за свежести итоговая оценка получалась 5.13 при максимуме 1."""
     opp = make_opp(1, date_opened=date.today() + timedelta(days=400), backgrounds={10253: "required"},
                    skills={10161: "required"}, cost_total=0, duration_weeks=8)
-    body = {"profile": {**P, "spheres": ["marketing", "sales"], "duration": {"min_weeks": 6, "max_weeks": 10}}}
+    body = {"strategy": "weighted_v1",
+            "profile": {**P, "spheres": ["marketing", "sales"], "duration": {"min_weeks": 6, "max_weeks": 10}}}
     item = make_client([opp]).post("/v1/match", json=body).json()["groups"][0]["items"][0]
     assert item["score"] <= 1.0 and item["breakdown"]["freshness"] <= 1.0
 

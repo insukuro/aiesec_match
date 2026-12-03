@@ -4,6 +4,18 @@ from tests.conftest import VALID_PROFILE
 
 
 @pytest.mark.asyncio
+async def test_matching_form_uses_catalog_options(client, catalog_opps):
+    schema = (await client.get("/api/v1/meta/form-schema")).json()
+    options = (await client.get("/api/v1/meta/form-options")).json()
+    fields = {field["id"]: field for step in schema["steps"] for field in step["fields"]}
+    assert fields["background_ids"]["options_source"] == "backgrounds"
+    assert fields["skill_ids"]["options_source"] == "skills"
+    assert "motivation_text" not in fields
+    assert any(country["code"] == "TR" and country["count"] > 0 for country in options["countries"])
+    assert any(item["code"] == "10253" for item in options["backgrounds"])
+
+
+@pytest.mark.asyncio
 async def test_get_me_profile_not_found(client, auth_headers):
     r = await client.get("/api/v1/profiles/me", headers=auth_headers)
     assert r.status_code == 404

@@ -208,6 +208,7 @@ def test_reconcile_backfills_dates_from_live_slots(make_service):
     opportunity = opps(factory)[1]
     assert opportunity.earliest_start_date == date(2027, 2, 1)
     assert opportunity.latest_end_date == date(2027, 5, 31)
+    assert opportunity.duration == 8
 
 
 def test_reconcile_on_empty_db_does_full(make_service):

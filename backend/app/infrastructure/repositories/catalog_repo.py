@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import OpportunityRequirementV1, OpportunityV1, SyncStateV1
@@ -105,3 +105,33 @@ class CatalogRepo:
             ).group_by(OpportunityV1.programme_kind)
         )).all()
         return [{"code": r.programme_kind, "count": int(r.cnt or 0)} for r in rows]
+
+    async def matching_form_options(self) -> dict[str, list[dict[str, Any]]]:
+        c, r = OpportunityV1, OpportunityRequirementV1
+        open_for_matching = (c.is_open.is_(True), c.available_openings > 0)
+        countries = (await self._s.execute(
+            select(c.country_code, func.max(c.country_name), func.count())
+            .where(*open_for_matching, c.country_code.is_not(None))
+            .group_by(c.country_code)
+            .order_by(func.count().desc(), c.country_code)
+        )).all()
+        study_level_ids = select(r.constant_id).where(r.kind == "study_level", r.constant_id.is_not(None))
+        requirements = (await self._s.execute(
+            select(r.kind, r.constant_id, func.max(r.constant_name))
+            .join(c, c.opportunity_id == r.opportunity_id)
+            .where(*open_for_matching, r.kind.in_(("background", "skill")),
+                   r.constant_id > 0, r.constant_name.is_not(None), r.constant_name != "",
+                   or_(r.kind != "skill", r.constant_id.not_in(study_level_ids)))
+            .group_by(r.kind, r.constant_id)
+            .order_by(func.max(r.constant_name), r.constant_id)
+        )).all()
+        options = {
+            "countries": [{"code": code, "label": name or code, "count": count} for code, name, count in countries],
+            "backgrounds": [],
+            "skills": [],
+        }
+        for kind, constant_id, name in requirements:
+            options["backgrounds" if kind == "background" else "skills"].append({
+                "code": str(constant_id), "label": name,
+            })
+        return options

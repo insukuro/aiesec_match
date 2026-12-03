@@ -36,7 +36,7 @@ SLOT_DATE_FIELDS = {"start_date", "end_date", "status"}
 # лёгкий набор для сверки статусов и дат
 SLIM_FIELDS = {
     "id", "status", "current_status", "available_openings", "applicants_count",
-    "accepted_count", "applications_close_date", "earliest_start_date", "latest_end_date",
+    "accepted_count", "applications_close_date", "earliest_start_date", "latest_end_date", "duration",
     "available_slots",
 }
 

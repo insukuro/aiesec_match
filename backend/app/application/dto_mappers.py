@@ -19,6 +19,7 @@ def card_dto(
     c: OpportunityV1,
     reqs: list[OpportunityRequirementV1],
 ) -> dict[str, Any]:
+    study_levels = {r.constant_id for r in reqs if r.kind == "study_level"}
     return {
         "opportunity_id": c.opportunity_id,
         "title": c.title,
@@ -47,7 +48,10 @@ def card_dto(
             {"amount": float(c.cost_total), "currency": c.cost_currency}
             if c.cost_total is not None else None
         ),
-        "requirements": [requirement_dto(r) for r in reqs],
+        "requirements": [
+            requirement_dto(r) for r in reqs
+            if r.kind != "skill" or r.constant_id not in study_levels
+        ],
         "date_opened": c.date_opened,
         "applications_close_date": c.applications_close_date,
         "earliest_start_date": c.earliest_start_date,

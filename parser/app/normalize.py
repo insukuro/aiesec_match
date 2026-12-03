@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from statistics import median_low
 from typing import Any
 
 _MISSING = object()
@@ -94,20 +95,27 @@ def _dig(raw: dict, path: tuple[str, ...]) -> Any:
     return cur
 
 
-def _apply_slot_dates(raw: dict, out: dict) -> None:
+def _apply_slot_schedule(raw: dict, out: dict) -> None:
     slots = raw.get("available_slots")
     if not isinstance(slots, list):
-        # Без списка слотов пустые поля верхнего уровня не подтверждают, что даты исчезли.
-        for column in ("earliest_start_date", "latest_end_date"):
+        # Пустые поля без списка слотов не подтверждают, что расписание исчезло.
+        for column in ("earliest_start_date", "latest_end_date", "duration"):
             if out.get(column) is None:
                 out.pop(column, None)
         return
 
-    live_slots = [slot for slot in slots if isinstance(slot, dict) and slot.get("status") == "live"]
-    starts = [day for slot in live_slots if (day := to_date(slot.get("start_date"))) is not None]
-    ends = [day for slot in live_slots if (day := to_date(slot.get("end_date"))) is not None]
+    live_dates = [
+        (to_date(slot.get("start_date")), to_date(slot.get("end_date")))
+        for slot in slots if isinstance(slot, dict) and slot.get("status") == "live"
+    ]
+    starts = [start for start, _ in live_dates if start is not None]
+    ends = [end for _, end in live_dates if end is not None]
     out["earliest_start_date"] = out.get("earliest_start_date") or min(starts, default=None)
     out["latest_end_date"] = out.get("latest_end_date") or max(ends, default=None)
+    if (out.get("duration") or 0) <= 0:
+        days = [(end - start).days for start, end in live_dates if start and end and end > start]
+        # Один типичный срок из фактических слотов, округлённый до целых недель.
+        out["duration"] = max(1, round(median_low(days) / 7)) if days else None
 
 
 def normalize(raw: dict, full: bool = True) -> dict:
@@ -124,7 +132,7 @@ def normalize(raw: dict, full: bool = True) -> dict:
         out[col] = to_int(out[col])
     for col in DATE_COLS & out.keys():
         out[col] = to_date(out[col])
-    _apply_slot_dates(raw, out)
+    _apply_slot_schedule(raw, out)
     for col in DATETIME_COLS & out.keys():
         out[col] = to_datetime(out[col])
     if "cost_total" in out:

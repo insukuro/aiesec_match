@@ -1,6 +1,9 @@
 import uuid
 import pytest
+from sqlalchemy import select
+
 from app.errors import MatcherTimeout
+from app.infrastructure.models import RecommendationItem, RecommendationRun
 
 
 def _idem():
@@ -11,9 +14,11 @@ def _profile_body(**over):
     base = {
         "birth_date": "2000-01-01",
         "english_level": "B2",
-        "study": {"status": "bachelor"},
+        "study": {"status": "bachelor", "specialty_text": "Свободный текст"},
         "programmes": ["talent"],
         "spheres": ["it"],
+        "background_ids": [10239],
+        "skill_ids": ["11180"],
         "desired_countries": ["TR"],
         "duration": {"min_weeks": 6},
         "start_window": "asap",
@@ -75,17 +80,19 @@ async def test_run_incomplete_profile(client, auth_headers):
 
 
 @pytest.mark.asyncio
-async def test_run_success_with_matcher(client, auth_headers, fake_matcher, catalog_opps):
+async def test_run_success_with_matcher(client, auth_headers, fake_matcher, catalog_opps, session):
     open_id, closed_id = catalog_opps
     fake_matcher.response = {
-        "programme_prior": ["talent"],
+        "strategy": "weighted_v1",
+        "programme_prior": {"talent": 1.0},
         "groups": [{
             "programme_kind": "talent",
-            "total_candidates": 2,
+            "total_candidates": 5,
             "items": [
-                {"opportunity_id": open_id, "score": 0.9, "label": "excellent",
+                {"opportunity_id": closed_id, "rank": 1, "score": 0.95, "label": "excellent",
                  "breakdown": {}, "reasons": []},
-                {"opportunity_id": closed_id, "score": 0.7, "breakdown": {}, "reasons": []},
+                {"opportunity_id": open_id, "rank": 2, "score": 0.9, "label": "good",
+                 "breakdown": {"background": 0.8}, "reasons": []},
             ],
         }],
     }
@@ -93,32 +100,79 @@ async def test_run_success_with_matcher(client, auth_headers, fake_matcher, cata
 
     r = await client.post(
         "/api/v1/recommendations",
-        json={"mode": "sync"},
+        json={"mode": "sync", "strategy": "weighted_v1"},
         headers={**auth_headers, "Idempotency-Key": _idem()},
     )
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["state"] == "succeeded"
+    assert body["strategy"] == "weighted_v1"
     assert body["programme_prior"] == ["talent"]
     assert len(body["groups"]) == 1
+    assert body["groups"][0]["total_candidates"] == 5
     items = body["groups"][0]["items"]
     # закрытая opportunity отфильтрована
     assert [i["opportunity"]["opportunity_id"] for i in items] == [open_id]
     assert items[0]["opportunity"]["earliest_start_date"] == "2027-01-15"
     assert items[0]["opportunity"]["latest_end_date"] == "2027-03-12"
-    assert items[0]["label"] == "excellent"  # 0.9 >= 0.8
+    # У Matcher могут быть свои пороги. Сохраняем именно присланные ранг, оценку и метку.
+    assert (items[0]["rank"], items[0]["score"], items[0]["label"]) == (2, 0.9, "good")
     assert items[0]["liked"] is False and items[0]["hidden"] is False
     # matcher получил один вызов
     assert len(fake_matcher.calls) == 1
+    assert fake_matcher.calls[0]["strategy"] == "weighted_v1"
+    profile = fake_matcher.calls[0]["profile"]
+    assert profile["skill_ids"] == [11180] and profile["background_ids"] == [10239]
+    assert profile["study"] == {"status": "bachelor"}
+    assert "motivation_text" not in profile
+    run_id = uuid.UUID(body["run_id"])
+    saved = await session.get(RecommendationItem, (run_id, "talent", 2))
+    assert saved.label == "good"
+    assert float(saved.score) == 0.9
+    assert saved.breakdown == {"background": 0.8}
+    for path in ("/api/v1/recommendations/latest", f"/api/v1/recommendations/{run_id}"):
+        response = await client.get(path, headers=auth_headers)
+        assert response.status_code == 200, response.text
+        assert response.json()["groups"] == body["groups"]
+
+
+@pytest.mark.parametrize("label", [{}, {"label": None}, {"label": "unknown"}])
+@pytest.mark.asyncio
+async def test_invalid_matcher_label_fails_run_without_saving_items(
+    client, auth_headers, fake_matcher, catalog_opps, session, label,
+):
+    open_id, closed_id = catalog_opps
+    fake_matcher.response = {
+        "strategy": "weighted_v1",
+        "programme_prior": {"talent": 1.0},
+        "groups": [{"programme_kind": "talent", "total_candidates": 2, "items": [
+            {"opportunity_id": open_id, "rank": 1, "score": 0.9, "label": "excellent"},
+            {"opportunity_id": closed_id, "rank": 2, "score": 0.7, **label},
+        ]}],
+    }
+    await _setup_profile(client, auth_headers)
+    response = await client.post(
+        "/api/v1/recommendations",
+        json={"mode": "sync"},
+        headers={**auth_headers, "Idempotency-Key": _idem()},
+    )
+    assert response.status_code == 503, response.text
+    assert response.json()["type"] == "/problems/matcher-unavailable"
+    run_id = uuid.UUID(fake_matcher.calls[0]["request_id"])
+    assert (await session.get(RecommendationRun, run_id)).state == "failed"
+    assert (await session.scalars(
+        select(RecommendationItem).where(RecommendationItem.run_id == run_id)
+    )).first() is None
 
 
 @pytest.mark.asyncio
 async def test_idempotency_returns_same_run(client, auth_headers, fake_matcher, catalog_opps):
     open_id, _ = catalog_opps
     fake_matcher.response = {
-        "programme_prior": ["talent"],
+        "strategy": "weighted_v1",
+        "programme_prior": {"talent": 1.0},
         "groups": [{"programme_kind": "talent", "total_candidates": 1, "items": [
-            {"opportunity_id": open_id, "score": 0.9, "breakdown": {}, "reasons": []},
+            {"opportunity_id": open_id, "rank": 1, "score": 0.9, "label": "excellent"},
         ]}],
     }
     await _setup_profile(client, auth_headers)
@@ -145,7 +199,6 @@ async def test_hidden_excluded_from_payload(client, auth_headers, fake_matcher, 
     )
     assert r.status_code == 204, r.text
 
-    fake_matcher.response = {"groups": [], "programme_prior": []}
     r = await client.post(
         "/api/v1/recommendations",
         json={"mode": "sync"},
@@ -172,9 +225,7 @@ async def test_matcher_failure_records_failed_run(client, auth_headers, fake_mat
 
 
 @pytest.mark.asyncio
-async def test_async_mode_returns_202(client, auth_headers, fake_matcher, catalog_opps):
-    open_id, _ = catalog_opps
-    fake_matcher.response = {"programme_prior": [], "groups": []}
+async def test_async_mode_returns_202(client, auth_headers, fake_matcher):
     await _setup_profile(client, auth_headers)
 
     r = await client.post(
@@ -193,9 +244,7 @@ async def test_latest_without_runs(client, auth_headers):
 
 
 @pytest.mark.asyncio
-async def test_get_run_other_user_not_found(client, auth_headers, fake_matcher, catalog_opps):
-    open_id, _ = catalog_opps
-    fake_matcher.response = {"programme_prior": [], "groups": []}
+async def test_get_run_other_user_not_found(client, auth_headers, fake_matcher):
     await _setup_profile(client, auth_headers)
     r = await client.post(
         "/api/v1/recommendations", json={"mode": "sync"},

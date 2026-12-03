@@ -24,7 +24,7 @@ class ProfileService:
             **v.body,
             profile_version=p.current_version,
             age_years=age_from_birth(v.birth_date),
-            completeness=float(v.completeness),
+            completeness=completeness(v.body),
             updated_at=p.updated_at,
         )
 

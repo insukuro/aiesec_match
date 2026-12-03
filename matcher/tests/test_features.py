@@ -2,8 +2,17 @@ from datetime import date
 
 import pytest
 
-from app.domain.features import NEUTRAL, cost_score, coverage, duration_score, freshness_score
+from app.domain.features import NEUTRAL, chance_scores, cost_score, coverage, duration_score, freshness_score
 from tests.factories import make_opp, make_profile
+
+
+def test_chance_assigns_equal_positions_the_average_percentile():
+    opps = [
+        make_opp(1, applicants_count=20, accepted_count=1),
+        make_opp(2, applicants_count=20, accepted_count=1),
+        make_opp(3, applicants_count=20, accepted_count=10),
+    ]
+    assert chance_scores(opps) == {1: 0.25, 2: 0.25, 3: 1.0}
 
 
 def test_coverage_full():
