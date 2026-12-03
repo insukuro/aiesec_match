@@ -26,7 +26,7 @@ def test_match_ok(client):
     groups = r.json()["groups"]
     assert [g["programme_kind"] for g in groups] == ["talent"]
     first = groups[0]["items"][0]
-    assert first["opportunity_id"] == 1               # совпали и образование, и навык
+    assert first["opportunity_id"] == 1        
     assert set(first["breakdown"]) == FEATURES
     assert 0 <= first["score"] <= 1
 

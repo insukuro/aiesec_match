@@ -71,10 +71,19 @@ test.describe("Браузерный тест: сохранение рекоме�
       );
       if (!activeGroup) throw new Error("The recommendation run has no active programme group.");
       const visibleItems = activeGroup.items.filter((item) => !item.hidden && !item.liked);
-      const target = visibleItems[0];
+      const target = visibleItems.find(({ opportunity }) =>
+        opportunity.earliest_start_date && opportunity.latest_end_date
+      ) ?? visibleItems[0];
       if (!target) throw new Error("The prepared profile has no visible recommendations.");
       const title = target.opportunity.title;
       const opportunityId = target.opportunity.opportunity_id;
+      const dateFormat = new Intl.DateTimeFormat("ru-RU", {
+        year: "numeric", month: "short", day: "numeric", timeZone: "UTC",
+      });
+      const dateLabels = [
+        ["Самое раннее начало", target.opportunity.earliest_start_date],
+        ["Самое позднее окончание", target.opportunity.latest_end_date],
+      ].map(([label, date]) => `${label}: ${date ? dateFormat.format(new Date(date)) : "не указано"}`);
 
       // 1. Open the prepared recommendation list in the test candidate's authenticated session.
       await page.goto("/login");
@@ -91,9 +100,15 @@ test.describe("Браузерный тест: сохранение рекоме�
         .filter({ has: page.getByRole("heading", { level: 3, name: title, exact: true }) })
         .first();
       await expect(recommendationCard).toBeVisible();
+      for (const text of dateLabels) {
+        await expect(recommendationCard.getByText(text, { exact: true })).toBeVisible();
+      }
       await recommendationCard.getByRole("button", { name: "Подробнее", exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/opportunity/${opportunityId}$`));
       await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
+      for (const text of dateLabels) {
+        await expect(page.getByText(text, { exact: true })).toBeVisible();
+      }
       await page.goBack();
       await expect(page).toHaveURL(/\/results$/);
 
@@ -147,12 +162,16 @@ test.describe("Браузерный тест: сохранение рекоме�
         await expect(favoriteCard).toContainText(
           `${target.opportunity.place.country_name} · ${target.opportunity.place.lc_name}`,
         );
+        const favoriteText = await favoriteCard.innerText();
         await favoriteCard.getByRole("button", { name: "Подробнее", exact: true }).click();
         await expect(page).toHaveURL(/\/opportunity\/\d+$/);
         if (Number(new URL(page.url()).pathname.split("/").at(-1)) === opportunityId) {
           await expect(
             page.getByRole("heading", { level: 1, name: title, exact: true }),
           ).toBeVisible();
+          for (const text of dateLabels) {
+            expect(favoriteText).toContain(text);
+          }
           foundSameOpportunity = true;
           break;
         }

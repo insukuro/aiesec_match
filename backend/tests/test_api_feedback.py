@@ -68,8 +68,10 @@ async def test_liked_lists_only_liked(client, auth_headers, catalog_opps):
         headers=auth_headers,
     )
     r = await client.get("/api/v1/feedback/liked", headers=auth_headers)
-    ids = [i["opportunity_id"] for i in r.json()["items"]]
-    assert ids == [open_id]
+    items = r.json()["items"]
+    assert [i["opportunity_id"] for i in items] == [open_id]
+    assert items[0]["earliest_start_date"] == "2027-01-15"
+    assert items[0]["latest_end_date"] == "2027-03-12"
 
 
 @pytest.mark.asyncio

@@ -22,6 +22,29 @@ def test_slim_row_does_not_overwrite_missing_columns():
     assert d == {"opportunity_id": 5, "status": "open", "available_openings": 0}
 
 
+def test_slot_dates_fill_each_missing_bound_independently():
+    raw = {
+        "id": "1",
+        "earliest_start_date": "2027-01-05T00:00:00Z",
+        "latest_end_date": None,
+        "available_slots": [
+            {"status": "live", "start_date": "2027-02-01", "end_date": "2027-04-01"},
+            {"status": "live", "start_date": "2027-03-01", "end_date": "invalid"},
+        ],
+    }
+    d = normalize(raw)
+    assert d["earliest_start_date"] == date(2027, 1, 5)
+    assert d["latest_end_date"] == date(2027, 4, 1)
+
+
+def test_unavailable_slots_preserve_dates_but_empty_slots_clear_them():
+    raw = {"id": "1", "earliest_start_date": None, "latest_end_date": None}
+    partial = normalize(raw, full=False)
+    assert "earliest_start_date" not in partial and "latest_end_date" not in partial
+    empty = normalize({**raw, "available_slots": []}, full=False)
+    assert empty["earliest_start_date"] is None and empty["latest_end_date"] is None
+
+
 def test_garbage_values_become_none():
     d = normalize({"id": "7", "available_openings": "n/a", "applications_close_date": "not-a-date"})
     assert d["available_openings"] is None

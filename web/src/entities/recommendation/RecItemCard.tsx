@@ -5,6 +5,7 @@ import { ProgrammeBadge } from "../opportunity/ProgrammeBadge";
 import { RequirementChips } from "../opportunity/RequirementChips";
 import { CapacityBadge } from "../opportunity/CapacityBadge";
 import { CostLabel } from "../opportunity/CostLabel";
+import { OpportunityDates } from "../opportunity/OpportunityDates";
 import { Button } from "../../shared/ui/Button";
 
 export interface RecItemCardProps {
@@ -35,6 +36,10 @@ export function RecItemCard({ item, onOpen, onLike, onHide, busy }: RecItemCardP
         {o.duration_weeks != null && <span>{o.duration_weeks} нед.</span>}
         <CapacityBadge capacity={o.capacity} />
       </div>
+      <OpportunityDates
+        earliest_start_date={o.earliest_start_date}
+        latest_end_date={o.latest_end_date}
+      />
 
       <RequirementChips requirements={o.requirements} />
       <ReasonList reasons={item.reasons} />

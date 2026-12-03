@@ -104,6 +104,8 @@ async def test_run_success_with_matcher(client, auth_headers, fake_matcher, cata
     items = body["groups"][0]["items"]
     # закрытая opportunity отфильтрована
     assert [i["opportunity"]["opportunity_id"] for i in items] == [open_id]
+    assert items[0]["opportunity"]["earliest_start_date"] == "2027-01-15"
+    assert items[0]["opportunity"]["latest_end_date"] == "2027-03-12"
     assert items[0]["label"] == "excellent"  # 0.9 >= 0.8
     assert items[0]["liked"] is False and items[0]["hidden"] is False
     # matcher получил один вызов

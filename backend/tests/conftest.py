@@ -238,7 +238,8 @@ def catalog_rows():
     rows = [
         make_row(CATALOG_LO + 1, programme_id=8, title="Test Sales [8 weeks]",
                  backgrounds=[(10253, "Marketing", "required")],
-                 languages=[EN], duration=8, opened=today - timedelta(days=5)),
+                 languages=[EN], duration=8, opened=today - timedelta(days=5),
+                 earliest_start_date=date(2027, 1, 15), latest_end_date=date(2027, 3, 12)),
         make_row(CATALOG_LO + 2, programme_id=9, title="Test Teacher [24 weeks]",
                  languages=[EN], duration=24, is_open=False),
     ]

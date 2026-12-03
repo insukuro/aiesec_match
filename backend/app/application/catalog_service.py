@@ -36,8 +36,6 @@ class CatalogService:
         c = cards[opportunity_id]
         dto = card_dto(c, reqs.get(opportunity_id, []))
         dto.update({
-            "earliest_start_date": c.earliest_start_date,
-            "latest_end_date": c.latest_end_date,
             "experience_type": c.experience_type,
             "close_reason": c.close_reason,
             "family": {"family_key": c.family_key, "siblings_count": 0},

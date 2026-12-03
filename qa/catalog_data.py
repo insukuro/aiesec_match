@@ -48,7 +48,8 @@ def make_row(oid: int, *, programme_id: int = 8, title: str | None = None, mc=(1
              nationalities=(), study_levels=(), openings: int = 3, available: int = 3,
              applicants: int = 0, accepted: int = 0, duration: int | None = 8,
              cost: float | None = None, currency: str | None = None,
-             opened: date | None = None, close: date | None = None, is_open: bool = True) -> dict:
+             opened: date | None = None, close: date | None = None, is_open: bool = True,
+             earliest_start_date: date | None = None, latest_end_date: date | None = None) -> dict:
     """Одна строка parser.opportunities (колонки + raw)."""
     today = date.today()
     opened = opened or today - timedelta(days=10)
@@ -78,6 +79,7 @@ def make_row(oid: int, *, programme_id: int = 8, title: str | None = None, mc=(1
         "openings": openings, "available_openings": available,
         "applicants_count": applicants, "accepted_count": accepted,
         "date_opened": opened, "applications_close_date": close,
+        "earliest_start_date": earliest_start_date, "latest_end_date": latest_end_date,
         "duration": duration, "cost_total": cost, "cost_currency": currency,
         "remote_updated_at": now,
         **{k: json.dumps(v) for k, v in cols.items()}, "raw": json.dumps(raw),
@@ -112,7 +114,8 @@ def random_row(oid: int, rnd: random.Random) -> dict:
 COLUMNS = ["opportunity_id", "title", "status", "current_status", "programme_id", "programme_name",
            "home_mc_id", "home_mc_name", "home_lc_id", "home_lc_name", "host_lc_id", "host_lc_name",
            "location", "organisation_id", "organisation_name", "openings", "available_openings",
-           "applicants_count", "accepted_count", "date_opened", "applications_close_date", "duration",
+           "applicants_count", "accepted_count", "date_opened", "applications_close_date",
+           "earliest_start_date", "latest_end_date", "duration",
            "cost_total", "cost_currency", "remote_updated_at", "skills", "backgrounds", "languages",
            "study_levels", "nationalities", "skills_developments", "raw", "is_open", "source_query",
            "first_seen_at", "last_seen_at", "updated_at"]

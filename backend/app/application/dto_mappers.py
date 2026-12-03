@@ -50,6 +50,8 @@ def card_dto(
         "requirements": [requirement_dto(r) for r in reqs],
         "date_opened": c.date_opened,
         "applications_close_date": c.applications_close_date,
+        "earliest_start_date": c.earliest_start_date,
+        "latest_end_date": c.latest_end_date,
         "is_open": c.is_open,
         "updated_at": c.updated_at,
     }

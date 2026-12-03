@@ -181,6 +181,8 @@ class OpportunityCard(BaseModel):
     requirements: list[dict[str, Any]] = []
     date_opened: date | None
     applications_close_date: date | None
+    earliest_start_date: date | None
+    latest_end_date: date | None
     is_open: bool
     updated_at: datetime
 

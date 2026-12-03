@@ -3,6 +3,7 @@ import { ProgrammeBadge } from "./ProgrammeBadge";
 import { RequirementChips } from "./RequirementChips";
 import { CapacityBadge } from "./CapacityBadge";
 import { CostLabel } from "./CostLabel";
+import { OpportunityDates } from "./OpportunityDates";
 
 export function OpportunityCard({ card, onOpen }: { card: OpportunityCardData; onOpen?: () => void }) {
   return (
@@ -19,6 +20,10 @@ export function OpportunityCard({ card, onOpen }: { card: OpportunityCardData; o
         {card.duration_weeks != null && <span>{card.duration_weeks} нед.</span>}
         <CapacityBadge capacity={card.capacity} />
       </div>
+      <OpportunityDates
+        earliest_start_date={card.earliest_start_date}
+        latest_end_date={card.latest_end_date}
+      />
       <RequirementChips requirements={card.requirements} />
       {onOpen && (
         <div className="row" style={{ marginTop: "var(--space-3)" }}>

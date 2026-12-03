@@ -2,7 +2,10 @@ export function formatDate(iso: string | null | undefined, locale = "ru-RU"): st
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString(locale, {
+    year: "numeric", month: "short", day: "numeric",
+    timeZone: /^\d{4}-\d{2}-\d{2}$/.test(iso) ? "UTC" : undefined,
+  });
 }
 
 export function formatDateTime(iso: string | null | undefined, locale = "ru-RU"): string {

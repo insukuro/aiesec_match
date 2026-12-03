@@ -75,10 +75,10 @@ export function OpportunityPage() {
       <section className="section">
         <h2 className="section__title">Даты</h2>
         <ul className="muted">
-          <li>Открыта: {formatDate(o.date_opened)}</li>
-          <li>Заявки до: {formatDate(o.applications_close_date)}</li>
-          <li>Старт: {formatDate(o.earliest_start_date)}</li>
-          <li>Окончание: {formatDate(o.latest_end_date)}</li>
+          <li>Открыта: {formatDate(o.date_opened) || "не указано"}</li>
+          <li>Заявки до: {formatDate(o.applications_close_date) || "не указано"}</li>
+          <li>Самое раннее начало: {formatDate(o.earliest_start_date) || "не указано"}</li>
+          <li>Самое позднее окончание: {formatDate(o.latest_end_date) || "не указано"}</li>
         </ul>
       </section>
 

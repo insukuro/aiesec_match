@@ -32,9 +32,13 @@ NESTED_PREFERRED = {
 }
 JSON_KEEP = {"project_fee", "work_hours", "fee_and_health_insurance", "opportunity_cost"}
 LIST_OBJECT_FIELDS = {"skills", "backgrounds", "languages", "study_levels", "nationalities", "skills_developments"}
-# лёгкий набор для сверки статусов
-SLIM_FIELDS = ["id", "status", "current_status", "available_openings", "applicants_count",
-               "accepted_count", "applications_close_date"]
+SLOT_DATE_FIELDS = {"start_date", "end_date", "status"}
+# лёгкий набор для сверки статусов и дат
+SLIM_FIELDS = {
+    "id", "status", "current_status", "available_openings", "applicants_count",
+    "accepted_count", "applications_close_date", "earliest_start_date", "latest_end_date",
+    "available_slots",
+}
 
 TYPE_FRAG = "fragment T on __Type{kind name ofType{kind name ofType{kind name ofType{kind name}}}}"
 
@@ -320,11 +324,11 @@ class AiesecClient:
         return {f["name"] for f in self.get_type(type_name)["fields"]
                 if unwrap(f["type"])["kind"] in ("SCALAR", "ENUM")}
 
-    def _auto_select(self, type_name: str) -> str:
+    def _auto_select(self, type_name: str, fields: set[str] | None = None) -> str:
         parts = []
         for f in self.get_type(type_name)["fields"]:
             name = f["name"]
-            if name in self.broken_fields:
+            if name in self.broken_fields or (fields is not None and name not in fields):
                 continue
             base = unwrap(f["type"])
             if base["kind"] == "ENUM":
@@ -333,6 +337,9 @@ class AiesecClient:
                 if base["name"] == "JSON" and name not in JSON_KEEP:
                     continue
                 parts.append(name)
+            elif base["kind"] == "OBJECT" and name == "available_slots":
+                if SLOT_DATE_FIELDS <= self._scalar_names(base["name"]) - self.broken_fields:
+                    parts.append("available_slots{start_date end_date status}")
             elif base["kind"] == "OBJECT" and name in NESTED_PREFERRED:
                 sub = [sf["name"] for sf in self.get_type(base["name"])["fields"]
                        if sf["name"] in NESTED_PREFERRED[name] and sf["name"] not in self.broken_fields
@@ -350,12 +357,8 @@ class AiesecClient:
         type_name = type_name or self.schema().item_type
         key = (type_name, mode, frozenset(self.broken_fields))
         if key not in self._select_cache:
-            if mode == "slim":
-                have = self._scalar_names(type_name)
-                self._select_cache[key] = " ".join(n for n in SLIM_FIELDS
-                                                   if n in have and n not in self.broken_fields)
-            else:
-                self._select_cache[key] = self._auto_select(type_name)
+            fields = SLIM_FIELDS if mode == "slim" else None
+            self._select_cache[key] = self._auto_select(type_name, fields)
         return self._select_cache[key]
 
     # ---------- запросы с авто-исключением «сломанных» полей ----------

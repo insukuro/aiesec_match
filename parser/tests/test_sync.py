@@ -189,6 +189,27 @@ def test_reconcile_does_not_clobber_full_fields(make_service):
     assert o.title == "Opportunity 1" and o.home_mc_id == 1559 and o.raw is not None
 
 
+def test_reconcile_backfills_dates_from_live_slots(make_service):
+    service, fake, factory = seed(make_service, n=1)
+    assert opps(factory)[1].earliest_start_date is None
+    assert opps(factory)[1].latest_end_date is None
+    fake.remote[0].update({
+        "earliest_start_date": None,
+        "latest_end_date": None,
+        "available_slots": [
+            {"status": "inactive", "start_date": "2027-01-01", "end_date": "2027-12-31"},
+            {"status": "live", "start_date": "2027-04-01", "end_date": "2027-05-31"},
+            {"status": "live", "start_date": "2027-02-01", "end_date": "2027-03-31"},
+        ],
+    })
+
+    r = run(service, "reconcile")
+    assert r.status == "ok", r.error
+    opportunity = opps(factory)[1]
+    assert opportunity.earliest_start_date == date(2027, 2, 1)
+    assert opportunity.latest_end_date == date(2027, 5, 31)
+
+
 def test_reconcile_on_empty_db_does_full(make_service):
     service, fake, factory = make_service([make_row(1)])
     r = run(service, "reconcile")

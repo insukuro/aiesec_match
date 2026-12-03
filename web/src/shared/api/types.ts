@@ -120,13 +120,13 @@ export interface OpportunityCard {
   requirements: Array<{ kind: string; constant_id: number; name: string; parent_name: string | null; option: string | null }>;
   date_opened: string | null;
   applications_close_date: string | null;
+  earliest_start_date: string | null;
+  latest_end_date: string | null;
   is_open: boolean;
   updated_at: string;
 }
 
 export interface OpportunityDetail extends OpportunityCard {
-  earliest_start_date: string | null;
-  latest_end_date: string | null;
   experience_type: string | null;
   close_reason: string | null;
   family: { family_key: string | null; siblings_count: number };

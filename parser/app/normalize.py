@@ -94,6 +94,22 @@ def _dig(raw: dict, path: tuple[str, ...]) -> Any:
     return cur
 
 
+def _apply_slot_dates(raw: dict, out: dict) -> None:
+    slots = raw.get("available_slots")
+    if not isinstance(slots, list):
+        # Без списка слотов пустые поля верхнего уровня не подтверждают, что даты исчезли.
+        for column in ("earliest_start_date", "latest_end_date"):
+            if out.get(column) is None:
+                out.pop(column, None)
+        return
+
+    live_slots = [slot for slot in slots if isinstance(slot, dict) and slot.get("status") == "live"]
+    starts = [day for slot in live_slots if (day := to_date(slot.get("start_date"))) is not None]
+    ends = [day for slot in live_slots if (day := to_date(slot.get("end_date"))) is not None]
+    out["earliest_start_date"] = out.get("earliest_start_date") or min(starts, default=None)
+    out["latest_end_date"] = out.get("latest_end_date") or max(ends, default=None)
+
+
 def normalize(raw: dict, full: bool = True) -> dict:
     out: dict[str, Any] = {"opportunity_id": int(raw["id"])}
     for col, key in SCALARS.items():
@@ -108,6 +124,7 @@ def normalize(raw: dict, full: bool = True) -> dict:
         out[col] = to_int(out[col])
     for col in DATE_COLS & out.keys():
         out[col] = to_date(out[col])
+    _apply_slot_dates(raw, out)
     for col in DATETIME_COLS & out.keys():
         out[col] = to_datetime(out[col])
     if "cost_total" in out:

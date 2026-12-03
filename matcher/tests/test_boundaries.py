@@ -47,7 +47,10 @@ def test_no_deadline_passes():
 def test_available_openings_boundary(places, passes):
     assert (kept([make_opp(1, available_openings=places)], make_profile()) == [1]) is passes
 
-@pytest.mark.parametrize("budget, passes", [(299.99, False), (300, True), (300.01, True)])
+@pytest.mark.parametrize("budget, passes", 
+                        [(299.99, False),
+                         (300, True), 
+                         (300.01, True)])
 def test_budget_boundary(budget, passes):
     o = make_opp(1, cost_total=300.0, cost_currency="EUR")
     assert (kept([o], make_profile(max_budget_eur=budget)) == [1]) is passes
