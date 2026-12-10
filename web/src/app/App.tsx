@@ -7,7 +7,7 @@ import { fetchers, qk } from "../shared/api/queries";
 import { MainNavigation } from "../widgets/MainNavigation";
 import { useOnline } from "../shared/hooks/useOnline";
 import { ErrorBanner } from "../shared/ui/ErrorBanner";
-import { Skeleton } from "../shared/ui/Skeleton";
+import { Spinner } from "../shared/ui/Spinner";
 import { ROUTES } from "./routes";
 
 export function App() {
@@ -34,7 +34,7 @@ export function App() {
   if (state.status === "loading") {
     return (
       <main className="page">
-        <Skeleton lines={6} />
+        <Spinner />
       </main>
     );
   }

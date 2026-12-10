@@ -587,6 +587,50 @@
         ]
       }
     },
+    "/api/v1/profiles/me/requirement-matches": {
+      "get": {
+        "tags": [
+          "profiles"
+        ],
+        "summary": "Requirement Matches",
+        "operationId": "requirement_matches_api_v1_profiles_me_requirement_matches_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "additionalProperties": {
+                      "items": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0.0
+                      },
+                      "type": "array"
+                    },
+                    "type": "object"
+                  },
+                  "propertyNames": {
+                    "enum": [
+                      "talent",
+                      "teacher",
+                      "volunteer"
+                    ]
+                  },
+                  "type": "object",
+                  "title": "Response Requirement Matches Api V1 Profiles Me Requirement Matches Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/profiles/me/versions/{version}": {
       "get": {
         "tags": [

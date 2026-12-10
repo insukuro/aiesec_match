@@ -1,18 +1,28 @@
 import pytest
 
+from app.infrastructure.matcher_client import MatcherClient
 from tests.conftest import VALID_PROFILE
 
 
 @pytest.mark.asyncio
-async def test_matching_form_uses_catalog_options(client, catalog_opps):
+async def test_matching_form_uses_catalog_options(client, catalog_opps, monkeypatch):
+    async def interest_skills(self):
+        return {"10162": ["education", "teaching"]}
+
+    monkeypatch.setattr(MatcherClient, "interest_skills", interest_skills)
     schema = (await client.get("/api/v1/meta/form-schema")).json()
     options = (await client.get("/api/v1/meta/form-options")).json()
     fields = {field["id"]: field for step in schema["steps"] for field in step["fields"]}
     assert fields["background_ids"]["options_source"] == "backgrounds"
     assert fields["skill_ids"]["options_source"] == "skills"
+    assert fields["completed_study_levels"]["kind"] == "multi"
+    assert fields["completed_study_levels"]["maps_to"] == "study.completed_levels"
     assert "motivation_text" not in fields
     assert any(country["code"] == "TR" and country["count"] > 0 for country in options["countries"])
     assert any(item["code"] == "10253" for item in options["backgrounds"])
+    teaching = next(item for item in options["skills"] if item["code"] == "10162")
+    assert teaching["related_interests"] == ["education", "teaching"]
+    assert {"bachelor", "master", "postgraduate"} <= {item["code"] for item in options["completed_study_levels"]}
 
 
 @pytest.mark.asyncio
@@ -20,6 +30,32 @@ async def test_get_me_profile_not_found(client, auth_headers):
     r = await client.get("/api/v1/profiles/me", headers=auth_headers)
     assert r.status_code == 404
     assert r.json()["type"] == "/problems/profile-not-found"
+
+
+@pytest.mark.asyncio
+async def test_requirement_matches_compare_the_current_saved_profile(client, auth_headers, monkeypatch):
+    expected = {"talent": {"study_level": [10782, 10785], "language": [10018, 10043]}}
+
+    async def requirement_matches(self, snapshot):
+        assert snapshot["study"] == {"status": "graduate", "completed_levels": ["bachelor"]}
+        assert snapshot["english_level"] == "B2"
+        assert snapshot["other_languages"] == ["ru"]
+        assert "birth_date" not in snapshot
+        return expected
+
+    monkeypatch.setattr(MatcherClient, "requirement_matches", requirement_matches)
+    consent = await client.post("/api/v1/me/consents", headers=auth_headers,
+                                json={"kind": "pd_processing", "version": "2.0"})
+    assert consent.status_code == 204
+    profile = {**VALID_PROFILE, "study": {"status": "graduate", "completed_levels": ["bachelor"]}}
+    saved = await client.put("/api/v1/profiles/me", headers=auth_headers, json=profile)
+    assert saved.status_code == 200
+
+    path = "/api/v1/profiles/me/requirement-matches"
+    assert (await client.get(path)).status_code == 401
+    response = await client.get(path, headers=auth_headers)
+    assert response.status_code == 200, response.text
+    assert response.json() == expected
 
 
 @pytest.mark.asyncio

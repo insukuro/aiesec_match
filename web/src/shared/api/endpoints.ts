@@ -21,6 +21,7 @@ import type {
   ProfileVersionSnapshot,
   RecommendationRun,
   RecommendationRunSummary,
+  RequirementMatches,
   SubscriptionPrefs,
 } from "./types";
 
@@ -73,6 +74,7 @@ export const api = {
   getFormOptions: () => request<FormOptions>("/meta/form-options"),
 
   getProfile: () => request<ProfileOut>("/profiles/me"),
+  getRequirementMatches: () => request<RequirementMatches>("/profiles/me/requirement-matches"),
   putProfile: (body: unknown, ifMatch?: string) =>
     request<ProfileOut>("/profiles/me", { method: "PUT", body, ifMatch }),
 

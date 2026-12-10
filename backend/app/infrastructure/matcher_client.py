@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import httpx
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError, model_validator
 
 from ..config import get_settings
 from ..errors import MatcherRejected, MatcherTimeout, MatcherUnavailable
-from ..schemas import MatchLabel, ProgrammeKind
+from ..schemas import MatchLabel, ProgrammeKind, RequirementMatches
+
+_INTEREST_SKILLS = TypeAdapter(dict[str, list[str]])
+_REQUIREMENT_MATCHES = TypeAdapter(RequirementMatches)
 
 
 class MatcherItem(BaseModel):
@@ -62,6 +65,24 @@ class MatcherClient:
 
     async def aclose(self) -> None:
         await self._client.aclose()
+
+    async def interest_skills(self) -> dict[str, list[str]]:
+        try:
+            response = await self._client.get("/dictionaries/interest-skills", timeout=1.0)
+            response.raise_for_status()
+            return _INTEREST_SKILLS.validate_json(response.content)
+        except (httpx.HTTPError, ValidationError):
+            return {}
+
+    async def requirement_matches(self, profile: dict) -> RequirementMatches:
+        try:
+            response = await self._client.post("/v1/requirement-matches", json=profile)
+            response.raise_for_status()
+            return _REQUIREMENT_MATCHES.validate_json(response.content)
+        except httpx.TimeoutException as exc:
+            raise MatcherTimeout() from exc
+        except (httpx.HTTPError, ValidationError) as exc:
+            raise MatcherUnavailable("could not compare profile requirements") from exc
 
     async def match(self, payload: dict) -> dict:
         try:

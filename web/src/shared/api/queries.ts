@@ -7,6 +7,7 @@ export const qk = {
   consents: ["meta", "consents"] as const,
   formOptions: ["meta", "form-options"] as const,
   profile: ["profile"] as const,
+  requirementMatches: ["requirement-matches"] as const,
   profileVersions: ["profile", "versions"] as const,
   profileVersion: (v: number) => ["profile", "versions", v] as const,
   run: ["run", "latest"] as const,

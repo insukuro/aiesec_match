@@ -6,7 +6,7 @@ from typing import List, Optional, Set
 
 import yaml
 
-from app.schemas import ProfileSnapshot
+from app.schemas import ProfileSnapshot, Study
 
 CEFR = ["A1", "A2", "B1", "B2", "C1", "C2"]
 ENGLISH_ID = 10018
@@ -75,10 +75,23 @@ def _sphere(name: str, tax: dict) -> dict:
     return {}
 
 
-def _interest_ids(names: list[str], tax: dict) -> set[int]:
-    return {
-        cid for name in names for ids in _sphere(name, tax).values() for cid in ids
-    }
+def _interest_backgrounds(names: list[str], tax: dict) -> set[int]:
+    return {cid for name in names for cid in _sphere(name, tax).get("backgrounds", [])}
+
+
+def _study_level_ids(study: Study | None, tax: dict) -> set[int]:
+    if study is None:
+        return set()
+    pending = list(study.completed_levels or [])
+    # Старые клиенты могли передавать study.level вместо study.status.
+    pending.extend(level for level in (study.status, study.level) if level)
+    levels: set[str] = set()
+    while pending:
+        level = pending.pop()
+        if level not in levels:
+            levels.add(level)
+            pending.extend(tax["study_level_prerequisites"].get(level, []))
+    return {cid for level, cid in tax["study_levels"].items() if level in levels}
 
 
 def build_profile(s: ProfileSnapshot) -> Profile:
@@ -92,8 +105,6 @@ def build_profile(s: ProfileSnapshot) -> Profile:
         bg.update(m.get("backgrounds", []))
         sk.update(m.get("skills", []))
 
-    # анкета присылает study.status, старые клиенты могли присылать study.level (BUG-M-10)
-    level = (study.level or study.status) if study else None
     # коды языков и стран сравниваем без учёта регистра (BUG-M-07)
     langs = {c.lower() for c in s.other_languages}
     nationality = s.nationality.upper() if s.nationality else None
@@ -103,7 +114,7 @@ def build_profile(s: ProfileSnapshot) -> Profile:
         skill_ids=sk,
         language_ids={tax["languages"][c] for c in langs if c in tax["languages"]},
         english_level=s.english_level,
-        study_level_ids={tax["study_levels"][level]} if level in tax["study_levels"] else set(),
+        study_level_ids=_study_level_ids(study, tax),
         nationality_id=tax["nationalities"].get(nationality) if nationality else None,
         min_weeks=dur.min_weeks if dur else None,
         max_weeks=dur.max_weeks if dur else None,
@@ -114,7 +125,7 @@ def build_profile(s: ProfileSnapshot) -> Profile:
         desired_countries={code.strip().upper() for code in s.desired_countries if code.strip()},
         reported_background_ids=set(s.background_ids),
         reported_skill_ids=set(s.skill_ids),
-        sphere_interests=_interest_ids(s.spheres, tax),
-        activity_interests=_interest_ids(s.activities, tax),
+        sphere_interests=_interest_backgrounds(s.spheres, tax),
+        activity_interests=_interest_backgrounds(s.activities, tax),
         start_within_days=START_WINDOWS.get(s.start_window) if s.start_window else None,
     )

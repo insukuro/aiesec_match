@@ -16,6 +16,7 @@ export interface FieldRendererProps {
   field: FormField;
   value: unknown;
   options: FormOption[];
+  selectedInterests?: ReadonlySet<string>;
   onChange: (v: unknown) => void;
 }
 
@@ -24,26 +25,44 @@ function selectedOptions(value: string[], options: FormOption[]): FormOption[] {
   return value.map((code) => byCode.get(code) ?? { code, label: `${code} (ранее выбрано)` });
 }
 
-function SearchChips({ id, options, value, onChange }: {
-  id: string; options: FormOption[]; value: string[]; onChange: (values: string[]) => void;
+function SearchChips({ id, options, value, selectedInterests, onChange }: {
+  id: string;
+  options: FormOption[];
+  value: string[];
+  selectedInterests?: ReadonlySet<string>;
+  onChange: (values: string[]) => void;
 }) {
   const [query, setQuery] = useState("");
   const search = query.trim().toLowerCase();
   const matching = options.filter((option) =>
     !value.includes(option.code) && option.label.toLowerCase().includes(search),
   );
+  const suggested = search || !selectedInterests?.size ? [] : options.filter((option) =>
+    option.related_interests?.some((code) => selectedInterests.has(code)),
+  ).slice(0, 12);
+  const suggestedCodes = new Set(suggested.map((option) => option.code));
+  const otherOptions = matching.filter((option) => !suggestedCodes.has(option.code)).slice(0, 12);
+  const shownOptions = [
+    ...selectedOptions(value, options).filter((option) => !suggestedCodes.has(option.code)),
+    ...otherOptions,
+  ];
 
   return (
     <div className="stack">
       <TextField id={id} type="search" value={query} onChange={setQuery} placeholder="Введите название" />
-      <ChipGroup options={[...selectedOptions(value, options), ...matching.slice(0, 12)]}
-        value={value} onChange={onChange} />
+      {suggested.length > 0 && (
+        <div role="group" aria-labelledby={`${id}-suggestions`}>
+          <span id={`${id}-suggestions`} className="field__hint">Навыки по вашим интересам</span>
+          <ChipGroup options={suggested} value={value} onChange={onChange} />
+        </div>
+      )}
+      {shownOptions.length > 0 && <ChipGroup options={shownOptions} value={value} onChange={onChange} />}
       {search && matching.length === 0 && <span className="muted">Совпадений нет</span>}
     </div>
   );
 }
 
-export function FieldRenderer({ id, field, value, options, onChange }: FieldRendererProps) {
+export function FieldRenderer({ id, field, value, options, selectedInterests, onChange }: FieldRendererProps) {
   const widget = field.ui?.widget;
 
   switch (field.kind) {
@@ -166,7 +185,15 @@ export function FieldRenderer({ id, field, value, options, onChange }: FieldRend
         );
       }
       if (widget === "search_chips") {
-        return <SearchChips id={id} options={options} value={selected} onChange={onChange} />;
+        return (
+          <SearchChips
+            id={id}
+            options={options}
+            value={selected}
+            selectedInterests={selectedInterests}
+            onChange={onChange}
+          />
+        );
       }
       const missing = selectedOptions(selected, options).filter((option) =>
         !options.some((current) => current.code === option.code),

@@ -9,7 +9,7 @@ import type { ConsentKind } from "../../shared/api/types";
 import { AuthCard } from "../../shared/ui/AuthCard";
 import { Button } from "../../shared/ui/Button";
 import { ErrorBanner } from "../../shared/ui/ErrorBanner";
-import { Skeleton } from "../../shared/ui/Skeleton";
+import { Spinner } from "../../shared/ui/Spinner";
 import { TextField } from "../../shared/ui/TextField";
 import { PasswordField } from "../../shared/ui/PasswordField";
 import { ROUTES } from "../../app/routes";
@@ -83,7 +83,7 @@ export function RegisterPage() {
       footer={<span className="muted">Уже есть аккаунт? <Link to={ROUTES.login}>Войти</Link></span>}
     >
       <form className="stack" onSubmit={submit} noValidate>
-        {consentsQ.isLoading && <Skeleton lines={4} />}
+        {consentsQ.isLoading && <Spinner />}
         {consentsQ.error && (
           <ErrorBanner error={consentsQ.error} onRetry={() => consentsQ.refetch()} />
         )}

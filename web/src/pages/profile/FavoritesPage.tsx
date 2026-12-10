@@ -5,7 +5,7 @@ import { api } from "../../shared/api/endpoints";
 import { qk } from "../../shared/api/queries";
 import { Tabs } from "../../shared/ui/Tabs";
 import { Button } from "../../shared/ui/Button";
-import { Skeleton } from "../../shared/ui/Skeleton";
+import { Spinner } from "../../shared/ui/Spinner";
 import { ErrorBanner } from "../../shared/ui/ErrorBanner";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { OpportunityCard } from "../../entities/opportunity/OpportunityCard";
@@ -46,7 +46,7 @@ export function FavoritesPage() {
         onChange={(id) => { setTab(id as TabId); setOffset(0); }}
       />
 
-      {q.isLoading && <Skeleton lines={6} />}
+      {q.isLoading && <Spinner />}
       {q.error && <ErrorBanner error={q.error} onRetry={() => q.refetch()} />}
       {q.data && q.data.items.length === 0 && (
         <EmptyState

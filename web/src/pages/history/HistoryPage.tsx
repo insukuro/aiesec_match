@@ -7,7 +7,7 @@ import { HistoryEventItem } from "../../entities/history/HistoryEventItem";
 import { DateRangeFilter, type Period } from "../../shared/ui/DateRangeFilter";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { ErrorBanner } from "../../shared/ui/ErrorBanner";
-import { Skeleton } from "../../shared/ui/Skeleton";
+import { Spinner } from "../../shared/ui/Spinner";
 import { Button } from "../../shared/ui/Button";
 import { Chip } from "../../shared/ui/Chip";
 import type { HistoryType } from "../../shared/api/types";
@@ -50,7 +50,7 @@ export function HistoryPage() {
 
       <section className="section">
         <h2 className="section__title">Последние подборы</h2>
-        {runsQ.isLoading && <Skeleton lines={2} />}
+        {runsQ.isLoading && <Spinner />}
         {runsQ.error && <ErrorBanner error={runsQ.error} onRetry={() => runsQ.refetch()} />}
         {runsQ.data?.items.length === 0 && <p className="muted">Подборок пока нет.</p>}
         {runsQ.data && runsQ.data.items.length > 0 && (
@@ -93,7 +93,7 @@ export function HistoryPage() {
         onChange={(p, f, t) => { setPeriod(p); setFrom(f); setTo(t); setOffset(0); }}
       />
 
-      {q.isLoading && <Skeleton lines={6} />}
+      {q.isLoading && <Spinner />}
       {q.error && <ErrorBanner error={q.error} onRetry={() => q.refetch()} />}
       {q.data && q.data.items.length === 0 && (
         <EmptyState title="Пока нет событий" description="Как только вы начнёте пользоваться сервисом, здесь появится активность" />

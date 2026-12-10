@@ -8,6 +8,7 @@ class Study(BaseModel):
     status: Optional[str] = None
     level: Optional[str] = None
     field: Optional[str] = None
+    completed_levels: Optional[list[str]] = None
 
 
 class Duration(BaseModel):

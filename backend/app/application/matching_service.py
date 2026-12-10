@@ -73,7 +73,7 @@ class MatchingService:
             if v.body.get(k) is not None
         }
         for section, fields in (
-            ("study", ("status", "level", "field")),
+            ("study", ("status", "level", "field", "completed_levels")),
             ("financial", ("willing_to_pay", "max_budget_rub", "max_budget_eur")),
         ):
             if values := v.body.get(section):

@@ -1,10 +1,10 @@
 import { useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../shared/api/endpoints";
+import { useQuery } from "@tanstack/react-query";
 import { fetchers, qk } from "../../shared/api/queries";
 import { FormRenderer } from "../../features/questionnaire/FormRenderer";
-import { Skeleton } from "../../shared/ui/Skeleton";
+import { useSaveQuestionnaire } from "../../features/questionnaire/useSaveQuestionnaire";
+import { Spinner } from "../../shared/ui/Spinner";
 import { ErrorBanner } from "../../shared/ui/ErrorBanner";
 import { ROUTES } from "../../app/routes";
 import { useToast } from "../../shared/ui/Toast";
@@ -16,7 +16,6 @@ import { ConsentSettings } from "../../features/consent/ConsentSettings";
 export function OnboardingPage() {
   const { step } = useParams();
   const nav = useNavigate();
-  const qc = useQueryClient();
   const toast = useToast();
   const { state, me, refreshMe } = useAuth();
 
@@ -34,7 +33,7 @@ export function OnboardingPage() {
     queryKey: qk.profile, queryFn: fetchers.profile, retry: 0,
   });
 
-  const saveProfile = useMutation({ mutationFn: (body: unknown) => api.putProfile(body) });
+  const { save, matchAfterSave, isMatching } = useSaveQuestionnaire();
 
   const initial = useMemo<Record<string, unknown>>(
     () => (profileQ.data as unknown as Record<string, unknown>) ?? {},
@@ -44,7 +43,7 @@ export function OnboardingPage() {
   if (consentsQ.error) {
     return <main className="page"><ErrorBanner error={consentsQ.error} onRetry={() => consentsQ.refetch()} /></main>;
   }
-  if (!consentsQ.data || !me) return <main className="page"><Skeleton lines={6} /></main>;
+  if (!consentsQ.data || !me) return <main className="page"><Spinner /></main>;
   const needsRequiredConsent = consentsQ.data.consents.some((document) =>
     document.required && !me.consents.some(
       (consent) => consent.kind === document.kind && consent.version === document.version,
@@ -64,7 +63,7 @@ export function OnboardingPage() {
     return <main className="page"><ErrorBanner error={profileQ.error} onRetry={() => profileQ.refetch()} /></main>;
   }
   if (!schemaQ.data || !optionsQ.data || profileQ.isLoading) {
-    return <main className="page"><Skeleton lines={6} /></main>;
+    return <main className="page"><Spinner /></main>;
   }
   const steps = schemaQ.data.steps;
   if (idx >= steps.length) { nav(ROUTES.dashboard, { replace: true }); return null; }
@@ -72,11 +71,9 @@ export function OnboardingPage() {
 
   const onNext = async (values: Record<string, unknown>) => {
     try {
-      await saveProfile.mutateAsync(values);
-      await qc.invalidateQueries({ queryKey: qk.profile });
+      await save.mutateAsync({ body: values });
       if (idx + 1 === steps.length) {
-        await refreshMe();
-        nav(ROUTES.dashboard, { replace: true });
+        await matchAfterSave();
         return;
       }
       if (idx + 1 < steps.length) nav(ROUTES.onboarding(idx + 1));
@@ -94,6 +91,7 @@ export function OnboardingPage() {
         initialValues={initial}
         onNext={onNext}
         nextLabel={idx + 1 === steps.length ? "Сохранить анкету" : undefined}
+        busyLabel={isMatching ? "Подбираем стажировки…" : undefined}
         onBack={idx > 0 ? () => nav(ROUTES.onboarding(idx - 1)) : undefined}
       />
     </main>

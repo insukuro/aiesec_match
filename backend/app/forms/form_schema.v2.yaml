@@ -1,4 +1,4 @@
-version: "5"
+version: "6"
 
 steps:
   - id: programmes
@@ -45,9 +45,18 @@ steps:
         maps_to: study.status
         ui: { widget: select }
 
+      - id: completed_study_levels
+        kind: multi
+        label: "Завершённые уровни образования"
+        help: "Можно выбрать несколько уровней, которые вы уже закончили."
+        options_source: completed_study_levels
+        maps_to: study.completed_levels
+        ui: { widget: chips }
+
       - id: english_level
         kind: single
         label: "Уровень английского"
+        help: "Выберите свой самый высокий уровень. Он засчитывается для всех более низких порогов."
         required: true
         options_source: english_level
         maps_to: english_level

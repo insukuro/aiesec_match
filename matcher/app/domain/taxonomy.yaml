@@ -65,14 +65,21 @@ spheres:
     backgrounds: [10241]
     skills: [10162]
 
-# ---- study.status -> constant_id уровня учёбы AIESEC ----
+# ---- уровни образования анкеты -> constant_id AIESEC ----
 study_levels:
-  school:       10782   # High School
-  bachelor:     10785   # Bachelor
-  master:       10787   # Masters
-  # postgraduate / graduate: кодов уровня в каталоге нет.
-  # Фильтр Ф5 для них не срабатывает (безопасно, кандидат не отсекается).
-  # not_studying: намеренно без кода — фильтр Ф5 не режет.
+  school:         10782   # High School
+  associate:      10783   # Associate Degree
+  bachelor:       10785   # Bachelor
+  master:         10787   # Masters
+  other_tertiary: 10789   # Other tertiary education
+
+# Промежуточные степени, которые можно засчитать по указанному уровню.
+# Выпуск и отсутствие учёбы сами по себе не указывают, какая степень получена.
+study_level_prerequisites:
+  postgraduate: [master]
+  master: [bachelor]
+  bachelor: [school]
+  associate: [school]
 
 # ---- other_languages анкеты (lowercase ISO) -> constant_id языка ----
 # en НЕ входит: английский добавляется отдельно по english_level + порогу программы.

@@ -9,7 +9,7 @@ import { ProfileSummaryBar } from "../../widgets/ProfileSummaryBar";
 import { ResultsTabs } from "../../widgets/ResultsTabs";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { ErrorBanner } from "../../shared/ui/ErrorBanner";
-import { Skeleton } from "../../shared/ui/Skeleton";
+import { Spinner } from "../../shared/ui/Spinner";
 import { Button } from "../../shared/ui/Button";
 import { ApiError } from "../../shared/api/client";
 import { ROUTES } from "../../app/routes";
@@ -84,7 +84,7 @@ export function ResultsPage() {
           action={<Button onClick={() => nav(ROUTES.profileEdit)}>Дополнить профиль</Button>}
         />
       )}
-      {runQ.isLoading && <Skeleton lines={6} />}
+      {recalc.isPending ? <Spinner label="Подбираем стажировки" /> : runQ.isLoading && <Spinner />}
       {runQ.error && (runQ.error instanceof ApiError && runQ.error.status === 404 ? (
         <EmptyState
           title="Подборки пока нет"

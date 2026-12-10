@@ -1,7 +1,7 @@
 import logging
 import time
 from datetime import date
-from typing import Dict
+from typing import Dict, get_args
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -10,12 +10,30 @@ from app.deps import get_catalog_reader
 from app.domain.filters import hard_filter, is_open_for_applications
 from app.domain.profile import build_profile
 from app.domain.scoring import rank_programme
-from app.schemas import MatchRequest, MatchResponse
+from app.schemas import MatchRequest, MatchResponse, ProfileSnapshot, ProgrammeKind
 
 log = logging.getLogger("matcher")
 router = APIRouter(prefix="/v1", tags=["match"])
 DEFAULT_STRATEGY = "weighted_v2"
 STRATEGIES = {"weighted_v1", DEFAULT_STRATEGY}
+DEFAULT_MIN_ENGLISH = "B1"
+
+
+@router.post("/requirement-matches")
+def requirement_matches(
+    profile: ProfileSnapshot, s: Settings = Depends(get_settings),
+) -> dict[ProgrammeKind, dict[str, list[int]]]:
+    p = build_profile(profile)
+    common = {
+        "study_level": sorted(p.study_level_ids),
+        "background": sorted(p.reported_background_ids),
+        "skill": sorted(p.reported_skill_ids),
+        "nationality": [p.nationality_id] if p.nationality_id is not None else [],
+    }
+    return {
+        kind: {**common, "language": sorted(p.languages_for(s.min_english.get(kind, DEFAULT_MIN_ENGLISH)))}
+        for kind in get_args(ProgrammeKind)
+    }
 
 
 def route_programmes(req: MatchRequest) -> Dict[str, float]:
@@ -56,7 +74,7 @@ def match(req: MatchRequest,
     today = date.today()
     groups = []
     for kind in prior:
-        min_en = s.min_english.get(kind, "B1")
+        min_en = s.min_english.get(kind, DEFAULT_MIN_ENGLISH)
         try:
             opps = reader.list_open(kind)
         except Exception as e:                       # БД недоступна

@@ -7,7 +7,7 @@ import { formatDateTime } from "../../shared/lib/date";
 import { Button } from "../../shared/ui/Button";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { ErrorBanner } from "../../shared/ui/ErrorBanner";
-import { Skeleton } from "../../shared/ui/Skeleton";
+import { Spinner } from "../../shared/ui/Spinner";
 import { useToast } from "../../shared/ui/Toast";
 import { errorMessage } from "../../shared/lib/errors";
 
@@ -38,7 +38,7 @@ export function NotificationsPage() {
           Непрочитанных: {notifications.data.unread}
         </p>
       )}
-      {notifications.isLoading && <Skeleton lines={5} />}
+      {notifications.isLoading && <Spinner />}
       {notifications.error && (
         <ErrorBanner error={notifications.error} onRetry={() => notifications.refetch()} />
       )}

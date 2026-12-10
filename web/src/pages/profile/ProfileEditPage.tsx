@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../shared/api/endpoints";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchers, qk } from "../../shared/api/queries";
 import { FormRenderer } from "../../features/questionnaire/FormRenderer";
+import { useSaveQuestionnaire } from "../../features/questionnaire/useSaveQuestionnaire";
 import { Button } from "../../shared/ui/Button";
-import { Skeleton } from "../../shared/ui/Skeleton";
+import { Spinner } from "../../shared/ui/Spinner";
 import { useToast } from "../../shared/ui/Toast";
 import { ROUTES } from "../../app/routes";
 import { ApiError } from "../../shared/api/client";
@@ -29,26 +29,22 @@ export function ProfileEditPage() {
   const optionsQ = useQuery({ queryKey: qk.formOptions, queryFn: fetchers.formOptions });
   const profileQ = useQuery({ queryKey: qk.profile, queryFn: fetchers.profile, retry: 0 });
 
-  const save = useMutation({
-    mutationFn: async (body: unknown) => {
-      const etag = profileQ.data ? `"${profileQ.data.profile_version}"` : undefined;
-      return api.putProfile(body, etag);
-    },
-  });
+  const { save, matchAfterSave, isMatching } = useSaveQuestionnaire();
 
   if (!schemaQ.data || !optionsQ.data || !profileQ.data) {
-    return <main className="page"><Skeleton lines={6} /></main>;
+    return <main className="page"><Spinner /></main>;
   }
   const steps = schemaQ.data.steps.filter((step) => step.id !== "consent");
   const current = steps[stepIdx]!;
-  const initial = profileQ.data as unknown as Record<string, unknown>;
+  const profile = profileQ.data;
+  const initial = profile as unknown as Record<string, unknown>;
 
   const persist = async (values: Record<string, unknown>) => {
     try {
-      await save.mutateAsync(values);
-      await qc.invalidateQueries({ queryKey: qk.profile });
+      await save.mutateAsync({ body: values, ifMatch: `"${profile.profile_version}"` });
       setDirty(false);
       toast.show("Профиль сохранён", "success");
+      await matchAfterSave();
     } catch (e) {
       if (e instanceof ApiError && e.status === 412) {
         toast.show("Профиль изменён в другом месте. Загрузите актуальный.", "error");
@@ -68,6 +64,7 @@ export function ProfileEditPage() {
         initialValues={initial}
         onDirty={() => setDirty(true)}
         nextLabel={stepIdx + 1 === steps.length ? "Сохранить анкету" : undefined}
+        busyLabel={isMatching ? "Подбираем стажировки…" : undefined}
         onNext={async (values) => {
           if (stepIdx + 1 < steps.length) {
             setStepIdx(stepIdx + 1);
@@ -78,7 +75,7 @@ export function ProfileEditPage() {
         onBack={stepIdx > 0 ? () => setStepIdx(stepIdx - 1) : undefined}
       />
       <div className="row" style={{ marginTop: "var(--space-4)" }}>
-        <Button variant="outline" onClick={() => nav(ROUTES.profile)} disabled={save.isPending}>
+        <Button variant="outline" onClick={() => nav(ROUTES.profile)} disabled={save.isPending || isMatching}>
           Отменить изменения
         </Button>
       </div>

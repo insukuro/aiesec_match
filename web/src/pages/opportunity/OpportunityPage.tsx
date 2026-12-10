@@ -7,7 +7,7 @@ import { RequirementChips } from "../../entities/opportunity/RequirementChips";
 import { CapacityBadge } from "../../entities/opportunity/CapacityBadge";
 import { CostLabel } from "../../entities/opportunity/CostLabel";
 import { ProgrammeBadge } from "../../entities/opportunity/ProgrammeBadge";
-import { Skeleton } from "../../shared/ui/Skeleton";
+import { Spinner } from "../../shared/ui/Spinner";
 import { ErrorBanner } from "../../shared/ui/ErrorBanner";
 import { Button } from "../../shared/ui/Button";
 import { formatDate } from "../../shared/lib/date";
@@ -39,7 +39,7 @@ export function OpportunityPage() {
     sendFeedback({ opportunity_id: q.data.opportunity_id, signal: "opened" });
   }, [isAuthenticated, q.data, sendFeedback]);
 
-  if (q.isLoading) return <main className="page"><Skeleton lines={8} /></main>;
+  if (q.isLoading) return <main className="page"><Spinner /></main>;
   if (q.error) return <main className="page"><ErrorBanner error={q.error} onRetry={() => q.refetch()} /></main>;
   if (!q.data) return null;
   const o = q.data;
@@ -70,7 +70,7 @@ export function OpportunityPage() {
         <CapacityBadge capacity={o.capacity} />
       </div>
 
-      <RequirementChips requirements={o.requirements} />
+      <RequirementChips programme={o.programme.kind} requirements={o.requirements} />
 
       <section className="section">
         <h2 className="section__title">Даты</h2>

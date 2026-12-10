@@ -121,4 +121,56 @@ def test_openapi_describes_match():
 
 def test_openapi_paths_snapshot():
     # регрессия контракта: набор ручек не должен меняться случайно
-    assert set(app.openapi()["paths"]) == {"/health", "/v1/match", "/dictionaries", "/dictionaries/{name}"}
+    assert set(app.openapi()["paths"]) == {
+        "/health", "/v1/match", "/dictionaries", "/dictionaries/{name}", "/dictionaries/interest-skills",
+        "/v1/requirement-matches",
+    }
+
+
+def test_teaching_interests_suggest_the_catalog_skill(make_client):
+    response = make_client([]).get("/dictionaries/interest-skills")
+    assert response.status_code == 200
+    assert {"education", "teaching", "teaching_english"} <= set(response.json()["10162"])
+
+
+@pytest.mark.parametrize("english_level, programmes_with_english", [
+    ("A1", set()),
+    ("A2", {"volunteer"}),
+    ("B1", {"talent", "volunteer"}),
+    ("C2", {"talent", "teacher", "volunteer"}),
+])
+def test_requirement_matches_use_the_same_profile_and_language_thresholds(make_client, english_level,
+                                                                        programmes_with_english):
+    profile = {
+        "study": {"status": "postgraduate", "completed_levels": ["associate"]},
+        "english_level": english_level,
+        "other_languages": ["en", "es"],
+        "background_ids": [11289],
+        "skill_ids": [11180],
+        "nationality": "RU",
+        "spheres": ["education"],
+    }
+    response = make_client([]).post("/v1/requirement-matches", json=profile)
+    assert response.status_code == 200
+    matches = response.json()
+    assert set(matches) == {"talent", "teacher", "volunteer"}
+    for kind, values in matches.items():
+        assert values["study_level"] == [10782, 10783, 10785, 10787]
+        assert values["background"] == [11289]
+        assert values["skill"] == [11180]
+        assert values["nationality"] == [10463]
+        expected_languages = [10018, 10048] if kind in programmes_with_english else [10048]
+        assert values["language"] == expected_languages
+
+
+@pytest.mark.parametrize("study, expected", [
+    ({"status": "school"}, [10782]),
+    ({"status": "bachelor"}, [10782, 10785]),
+    ({"status": "master"}, [10782, 10785, 10787]),
+    ({"status": "graduate"}, []),
+    ({"status": "not_studying", "completed_levels": ["other_tertiary"]}, [10789]),
+])
+def test_requirement_matches_do_not_infer_undeclared_study_levels(make_client, study, expected):
+    response = make_client([]).post("/v1/requirement-matches", json={"study": study})
+    assert response.status_code == 200
+    assert response.json()["talent"]["study_level"] == expected

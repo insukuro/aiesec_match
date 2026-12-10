@@ -6,7 +6,7 @@ import { DonutChart } from "../shared/ui/DonutChart";
 import { BarChart } from "../shared/ui/BarChart";
 import { LineChart } from "../shared/ui/LineChart";
 import { ErrorBanner } from "../shared/ui/ErrorBanner";
-import { Skeleton } from "../shared/ui/Skeleton";
+import { Spinner } from "../shared/ui/Spinner";
 import { EmptyState } from "../shared/ui/EmptyState";
 import { PROGRAMME_COLORS, PROGRAMME_LABEL } from "../shared/config/brand";
 import type { AnalyticsPeriod, ChartId } from "../shared/api/types";
@@ -19,7 +19,7 @@ export function UserStatisticsDashboard() {
     retry: 1,
   });
 
-  if (q.isLoading) return <Skeleton lines={6} />;
+  if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorBanner error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data) return null;
 

@@ -14,7 +14,7 @@ export * from "./TextArea";
 export * from "./PasswordField";
 export * from "./AuthCard";
 export * from "./Progress";
-export * from "./Skeleton";
+export * from "./Spinner";
 export * from "./EmptyState";
 export * from "./ErrorBanner";
 export * from "./Dialog";

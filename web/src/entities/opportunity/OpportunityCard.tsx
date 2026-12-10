@@ -24,7 +24,7 @@ export function OpportunityCard({ card, onOpen }: { card: OpportunityCardData; o
         earliest_start_date={card.earliest_start_date}
         latest_end_date={card.latest_end_date}
       />
-      <RequirementChips requirements={card.requirements} />
+      <RequirementChips programme={card.programme.kind} requirements={card.requirements} />
       {onOpen && (
         <div className="row" style={{ marginTop: "var(--space-3)" }}>
           <button type="button" className="ui-btn" data-variant="secondary" data-size="sm" onClick={onOpen}>Подробнее</button>

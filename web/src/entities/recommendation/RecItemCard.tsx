@@ -41,7 +41,7 @@ export function RecItemCard({ item, onOpen, onLike, onHide, busy }: RecItemCardP
         latest_end_date={o.latest_end_date}
       />
 
-      <RequirementChips requirements={o.requirements} />
+      <RequirementChips programme={o.programme.kind} requirements={o.requirements} />
       <ReasonList reasons={item.reasons} />
 
       <div className="row" style={{ marginTop: "var(--space-3)" }}>

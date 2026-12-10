@@ -113,6 +113,6 @@ def test_bug_m09_broken_catalog_config_is_503(monkeypatch, env):
 def test_bug_m10_study_status_from_form_is_used(make_client):
     """BUG-M-10: анкета присылает study.status, а матчер читал только study.level,
     поэтому фильтр по уровню учёбы никогда не срабатывал."""
-    c = make_client([make_opp(1, study_levels={10782})])                # только для школьников
-    r = c.post("/v1/match", json={"profile": {**P, "study": {"status": "bachelor"}}})
+    c = make_client([make_opp(1, study_levels={10785})])
+    r = c.post("/v1/match", json={"profile": {**P, "study": {"status": "school"}}})
     assert r.json()["groups"][0]["items"] == []

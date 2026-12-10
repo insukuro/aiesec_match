@@ -1,10 +1,11 @@
 import type { RecommendationReason } from "../../shared/api/types";
+import { pluralRu } from "../../shared/lib/format";
 
-const groupLabels = {
-  positive: "Совпало",
-  negative: "Что проверить",
-  neutral: "Данные для подбора",
-};
+const groups = [
+  { polarity: "positive", label: "Совпало", marker: "+" },
+  { polarity: "neutral", label: "Нейтрально", marker: "•" },
+  { polarity: "negative", label: "Что проверить", marker: "−" },
+] as const;
 
 export function ReasonList({ reasons }: { reasons: RecommendationReason[] }) {
   if (reasons.length === 0) return null;
@@ -12,31 +13,37 @@ export function ReasonList({ reasons }: { reasons: RecommendationReason[] }) {
     return <p className="muted">Подробное объяснение появится при новом подборе.</p>;
   }
 
-  const lead = [
-    reasons.find((reason) => reason.polarity === "positive"),
-    reasons.find((reason) => reason.polarity === "negative" || reason.code === "cost_unknown"),
-  ].filter((reason) => reason != null);
-  if (lead.length === 0) {
-    const evidence = reasons.find((reason) => reason.code === "fit_evidence");
-    if (evidence) lead.push(evidence);
-  }
-  const details = reasons.filter((reason) => !lead.includes(reason));
+  const count = reasons.length;
+  const countLabel = pluralRu(count, ["пояснение", "пояснения", "пояснений"]);
 
   return (
-    <section style={{ marginTop: "var(--space-3)", fontSize: "var(--fs-caption)" }} aria-label="Причины рекомендации">
-      {lead.map((reason) => (
-        <p key={reason.code} style={{ margin: "var(--space-1) 0" }}>
-          <strong>{groupLabels[reason.polarity]}</strong> · {reason.text}
-        </p>
-      ))}
-      {details.length > 0 && (
-        <details>
-          <summary style={{ cursor: "pointer" }}>Подробнее о подборе</summary>
-          <ul>
-            {details.map((reason) => <li key={reason.code}>{reason.text}</li>)}
-          </ul>
-        </details>
-      )}
-    </section>
+    <details className="rec-reasons">
+      <summary className="rec-reasons__summary">
+        <span>Подробнее о подборе</span>
+        <span className="rec-reasons__count">{count} {countLabel}</span>
+      </summary>
+      <div className="rec-reasons__groups">
+        {groups.map(({ polarity, label, marker }) => {
+          const ordered = reasons
+            .filter((reason) => reason.polarity === polarity)
+            .sort((a, b) => b.weight - a.weight);
+          if (ordered.length === 0) return null;
+
+          return (
+            <section key={polarity} className="rec-reasons__group" data-polarity={polarity} aria-label={label}>
+              <h4>{label}</h4>
+              <ul role="list">
+                {ordered.map((reason) => (
+                  <li key={reason.code}>
+                    <span className="rec-reasons__marker" aria-hidden="true">{marker}</span>
+                    <span>{reason.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </details>
   );
 }

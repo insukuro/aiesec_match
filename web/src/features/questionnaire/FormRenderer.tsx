@@ -4,6 +4,7 @@ import { getPath } from "../../shared/lib/get";
 import { useFormState } from "./useFormState";
 import { FieldRenderer } from "./FieldRenderer";
 import { Button } from "../../shared/ui/Button";
+import { Spinner } from "../../shared/ui/Spinner";
 
 export interface FormRendererProps {
   step: FormStep;
@@ -13,17 +14,27 @@ export interface FormRendererProps {
   onBack?: () => void;
   onDirty?: () => void;
   nextLabel?: string;
+  busyLabel?: string;
 }
 
-export function FormRenderer({ step, options, initialValues, onNext, onBack, onDirty, nextLabel = "Далее" }: FormRendererProps) {
+export function FormRenderer({
+  step, options, initialValues, onNext, onBack, onDirty, nextLabel = "Далее", busyLabel = "Сохраняем…",
+}: FormRendererProps) {
   const { values, errors, visibleFields, update, validate, sanitized } = useFormState(step, initialValues);
   const [busy, setBusy] = useState(false);
   const hasRequired = visibleFields.some((f) => f.required);
   const legacyBudget = getPath(values, "financial.max_budget_eur");
   const rubleBudget = getPath(values, "financial.max_budget_rub");
+  const selectedInterests = new Set(
+    visibleFields.flatMap((field) => {
+      if (field.id !== "spheres" && field.id !== "activities") return [];
+      const selected = getPath(values, field.maps_to ?? field.id);
+      return Array.isArray(selected) ? selected.map(String) : [];
+    }),
+  );
 
   const submit = async () => {
-    if (!validate()) return;
+    if (busy || !validate()) return;
     setBusy(true);
     try {
       await onNext(sanitized);
@@ -61,6 +72,7 @@ export function FormRenderer({ step, options, initialValues, onNext, onBack, onD
             field={f}
             value={getPath(values, f.maps_to ?? f.id)}
             options={f.options_source ? options[f.options_source] ?? [] : f.options ?? []}
+            selectedInterests={selectedInterests}
             onChange={(v) => {
               update(f.id, f.maps_to, v);
               onDirty?.();
@@ -74,9 +86,10 @@ export function FormRenderer({ step, options, initialValues, onNext, onBack, onD
         </div>
       ))}
 
+      {busy && <Spinner label={busyLabel} />}
       <div className="form__actions">
         {onBack ? <Button variant="outline" onClick={onBack} disabled={busy}>Назад</Button> : <span />}
-        <Button type="submit" disabled={busy}>{busy ? "Сохраняем…" : nextLabel}</Button>
+        <Button type="submit" disabled={busy}>{busy ? busyLabel : nextLabel}</Button>
         {!hasRequired && nextLabel === "Далее" && (
           <Button variant="text" onClick={() => void skip()} disabled={busy}>
             Пропустить

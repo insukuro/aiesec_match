@@ -6,7 +6,7 @@ import type { ConsentKind, Me } from "../../shared/api/types";
 import { Button } from "../../shared/ui/Button";
 import { Dialog } from "../../shared/ui/Dialog";
 import { ErrorBanner } from "../../shared/ui/ErrorBanner";
-import { Skeleton } from "../../shared/ui/Skeleton";
+import { Spinner } from "../../shared/ui/Spinner";
 import { useToast } from "../../shared/ui/Toast";
 import { errorMessage } from "../../shared/lib/errors";
 
@@ -49,7 +49,7 @@ export function ConsentSettings({
   return (
     <section className="section">
       <h2 className="section__title">Согласия</h2>
-      {documents.isLoading && <Skeleton lines={4} />}
+      {documents.isLoading && <Spinner />}
       {documents.error && (
         <ErrorBanner error={documents.error} onRetry={() => documents.refetch()} />
       )}

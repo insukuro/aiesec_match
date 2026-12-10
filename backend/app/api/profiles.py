@@ -3,10 +3,11 @@ import uuid
 from fastapi import APIRouter, Depends, Header, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..application.deps import current_user_id
+from ..application.deps import current_user_id, get_matcher
 from ..application.profile_service import ProfileService
 from ..db import get_session
-from ..schemas import ProfileIn, ProfileOut, ProfileVersionEntry, ProfileVersionSnapshot
+from ..infrastructure.matcher_client import MatcherClient
+from ..schemas import ProfileIn, ProfileOut, ProfileVersionEntry, ProfileVersionSnapshot, RequirementMatches
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
 
@@ -43,6 +44,28 @@ async def list_versions(
     session: AsyncSession = Depends(get_session),
 ):
     return await ProfileService(session).list_versions(user_id)
+
+
+@router.get("/me/requirement-matches")
+async def requirement_matches(
+    user_id: uuid.UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(get_session),
+    matcher: MatcherClient = Depends(get_matcher),
+) -> RequirementMatches:
+    profile = await ProfileService(session).get_current(user_id)
+    snapshot = profile.model_dump(
+        mode="json",
+        exclude_none=True,
+        include={
+            "study": {"status", "level", "completed_levels"},
+            "english_level": True,
+            "other_languages": True,
+            "nationality": True,
+            "background_ids": True,
+            "skill_ids": True,
+        },
+    )
+    return await matcher.requirement_matches(snapshot)
 
 
 @router.get("/me/versions/{version}", response_model=ProfileVersionSnapshot)

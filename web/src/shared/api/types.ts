@@ -41,7 +41,7 @@ export interface ProfileData {
   birth_date: string | null;
   city: string | null;
   preferred_lc_ids: number[] | null;
-  study: { status?: string; course?: number; specialty_text?: string } | null;
+  study: { status?: string; course?: number; specialty_text?: string; completed_levels?: string[] | null } | null;
   english_level: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | null;
   other_languages: string[] | null;
   work_experience: "none" | "1_2_years" | "3_5_years" | "5_plus_years" | null;
@@ -72,6 +72,7 @@ export interface FormOption {
   description?: string;
   count?: number;
   disabled?: boolean;
+  related_interests?: string[];
 }
 
 export type Condition =
@@ -108,6 +109,8 @@ export interface FormSchema {
 }
 
 export type FormOptions = Record<string, FormOption[]>;
+
+export type RequirementMatches = Record<ProgrammeKind, Record<string, number[]>>;
 
 export interface OpportunityCard {
   opportunity_id: number;

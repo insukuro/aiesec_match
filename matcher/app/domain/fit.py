@@ -1,8 +1,9 @@
+from collections.abc import Iterable
 from datetime import date
 
 from app.domain.features import NEUTRAL, coverage, duration_score
 from app.domain.models import Opportunity
-from app.domain.profile import Profile
+from app.domain.profile import ENGLISH_ID, Profile
 from app.schemas import Reason
 
 
@@ -19,7 +20,6 @@ def fit_signals(o: Opportunity, p: Profile, kind: str, langs: set[int],
                 today: date) -> dict[str, float | None]:
     interests = interests_for(p, kind)
     skills = _skills(o)
-    topics = o.backgrounds | skills
     has_duration_pref = p.min_weeks is not None or p.max_weeks is not None
     start = None
     if p.start_within_days and o.earliest_start_date and o.earliest_start_date >= today:
@@ -35,7 +35,7 @@ def fit_signals(o: Opportunity, p: Profile, kind: str, langs: set[int],
             cost = float(o.cost_total <= budget)
 
     return {
-        "interest": coverage(topics, interests) if topics and interests else None,
+        "interest": coverage(o.backgrounds, interests) if o.backgrounds and interests else None,
         "education": coverage(o.backgrounds, p.reported_background_ids)
         if o.backgrounds and p.reported_background_ids else None,
         "skill": coverage(skills, p.reported_skill_ids) if skills and p.reported_skill_ids else None,
@@ -46,10 +46,9 @@ def fit_signals(o: Opportunity, p: Profile, kind: str, langs: set[int],
     }
 
 
-def _terms(o: Opportunity, terms: set[tuple[str, int]]) -> str:
-    names = sorted({o.requirement_names[term] for term in terms if term in o.requirement_names})
-    shown = ", ".join(names[:3])
-    return f"{shown} и ещё {len(names) - 3}" if len(names) > 3 else shown
+def _terms(o: Opportunity, kind: str, ids: Iterable[int]) -> str:
+    names = (o.requirement_names.get((kind, cid)) or f"пункт №{cid}" for cid in ids)
+    return ", ".join(sorted(names, key=lambda name: (name.casefold(), name)))
 
 
 def _duration_preference(p: Profile) -> str:
@@ -71,37 +70,44 @@ def explain_fit(o: Opportunity, p: Profile, kind: str, langs: set[int],
 
     interests = interests_for(p, kind)
     skills = _skills(o)
-    if signals["interest"]:
-        matched_topics = {(key, cid) for key, ids in (("background", o.backgrounds), ("skill", skills))
-                          for cid in interests & ids.keys()}
-        named = _terms(o, matched_topics)
-        text = f"Пересечение с вашими интересами — {named}." if named else (
-            f"Совпадения с интересами по позициям каталога — {len(matched_topics)}."
-        )
-        add("interest_match", "positive", text, "interest")
-    elif signals["interest"] is not None:
-        add("interest_mismatch", "negative", "Тематика из каталога расходится с указанными интересами.", "interest")
+    if signals["interest"] is not None:
+        matched_topics = interests & o.backgrounds.keys()
+        other_topics = o.backgrounds.keys() - interests
+        if matched_topics:
+            add("interest_match", "positive",
+                f"Пересечение с вашими интересами — {_terms(o, 'background', matched_topics)}.", "interest")
+            if other_topics:
+                add("interest_other_topics", "neutral",
+                    f"Другие темы вакансии — {_terms(o, 'background', other_topics)}.")
+        else:
+            add("interest_mismatch", "negative",
+                f"Темы вакансии вне ваших интересов — {_terms(o, 'background', other_topics)}.", "interest")
+
+    matched_levels = o.study_levels & p.study_level_ids
+    if levels := _terms(o, "study_level", matched_levels):
+        add("study_level_matched", "positive", f"Уровень образования подходит под требования — {levels}.")
 
     for key, kind_name, required, reported, label in (
-        ("education", "background", o.backgrounds, p.reported_background_ids, "Образование"),
+        ("education", "background", o.backgrounds, p.reported_background_ids, "Направления образования"),
         ("skill", "skill", skills, p.reported_skill_ids, "Навыки"),
         ("language", "language", o.languages, langs, "Языки"),
     ):
-        if signals[key] is None:
-            if required and not reported:
-                add(f"{key}_unknown", "neutral", f"{label} — для сравнения нужны данные из анкеты.")
-            continue
         shared = reported & required.keys()
         if shared:
-            terms = _terms(o, {(kind_name, cid) for cid in shared})
-            text = f"{label} — совпало {len(shared)} из {len(required)}."
-            add(f"{key}_matched", "positive",
-                f"{text} {terms}." if terms else text, key)
-        if missing := required.keys() - reported:
-            terms = _terms(o, {(kind_name, cid) for cid in missing})
+            terms = _terms(o, kind_name, shared)
+            text = f"{label} — совпало {len(shared)} из {len(required)}. {terms}."
+            if key == "language" and ENGLISH_ID in shared and p.english_level:
+                text = f"{text} В анкете указан английский {p.english_level}."
+            add(f"{key}_matched", "positive", text, key)
+        missing = required.keys() - reported
+        if key == "language" and ENGLISH_ID in missing and p.english_level:
+            add("english_below_threshold", "negative",
+                f"Английский {p.english_level} ниже порога программы.", key)
+            missing.remove(ENGLISH_ID)
+        if missing:
+            terms = _terms(o, kind_name, missing)
             add(f"{key}_missing", "negative",
-                f"{label} — в анкете отсутствуют {terms}." if terms else
-                f"{label} — в анкете не указано {len(missing)} из {len(required)} позиций.", key)
+                f"{label} — в анкете не отмечено {len(missing)} из {len(required)}. {terms}.", key)
 
     if p.min_weeks is not None or p.max_weeks is not None:
         if signals["duration"] is None:

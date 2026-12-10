@@ -76,6 +76,14 @@ def test_english_is_added_only_from_threshold():
     assert p.languages_for("B1") == {10043, 10018}
     assert p.languages_for("B2") == {10043}
 
+
+def test_c2_covers_each_lower_threshold():
+    p = profile(english_level="C2")
+    for threshold in ("A1", "A2", "B1", "B2", "C1", "C2"):
+        assert p.languages_for(threshold) == {10018}
+    assert profile(english_level="C1").languages_for("C2") == set()
+
+
 def test_numbers_are_copied():
     p = profile(duration={"min_weeks": 6, "max_weeks": 12},
                 financial={"willing_to_pay": False, "max_budget_eur": 250.5}, preferred_lc_ids=[941, 941])

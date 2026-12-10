@@ -8,7 +8,7 @@ import { LinkTelegramPanel } from "../../features/account/LinkTelegramPanel";
 import { DeleteAccountDialog } from "../../features/account/DeleteAccountDialog";
 import { AccountSecurityForm } from "../../features/account/AccountSecurityForm";
 import { ConsentSettings } from "../../features/consent/ConsentSettings";
-import { Skeleton } from "../../shared/ui/Skeleton";
+import { Spinner } from "../../shared/ui/Spinner";
 import { ErrorBanner } from "../../shared/ui/ErrorBanner";
 import { Button } from "../../shared/ui/Button";
 import { ROUTES } from "../../app/routes";
@@ -57,7 +57,7 @@ export function SettingsPage() {
 
       <section className="section">
         <h2 className="section__title">Настройки уведомлений</h2>
-        {subQ.isLoading && <Skeleton lines={3} />}
+        {subQ.isLoading && <Spinner />}
         {subQ.error && <ErrorBanner error={subQ.error} onRetry={() => subQ.refetch()} />}
         {subQ.data && <SubscriptionForm initial={subQ.data} />}
       </section>

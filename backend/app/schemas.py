@@ -7,6 +7,7 @@ from pydantic import BaseModel, EmailStr, Field, PositiveInt, field_validator
 from .domain.age import validate_birth_date
 
 ProgrammeKind = Literal["talent", "teacher", "volunteer"]
+RequirementMatches = dict[ProgrammeKind, dict[str, list[PositiveInt]]]
 MatchLabel = Literal["excellent", "good", "fair"]
 ConsentKind = Literal["pd_processing", "marketing"]
 
@@ -142,6 +143,16 @@ class ProfileIn(BaseModel):
     nationality: str | None = None
     experience_text: str | None = Field(default=None, max_length=2000)
     motivation_text: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("study")
+    @classmethod
+    def _check_completed_levels(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        completed = value.get("completed_levels") if value is not None else None
+        if completed is not None and (
+            not isinstance(completed, list) or not all(isinstance(level, str) for level in completed)
+        ):
+            raise ValueError("completed_levels must be a list of study level codes")
+        return value
 
     @field_validator("duration")
     @classmethod

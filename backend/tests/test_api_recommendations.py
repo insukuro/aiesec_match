@@ -29,7 +29,7 @@ def _profile_body(**over):
     return base
 
 
-async def _setup_profile(client, headers):
+async def _setup_profile(client, headers, **over):
     """consent + profile через API, как в реальном флоу."""
     r = await client.post(
         "/api/v1/me/consents",
@@ -37,7 +37,7 @@ async def _setup_profile(client, headers):
         headers=headers,
     )
     assert r.status_code == 204, r.text
-    r = await client.put("/api/v1/profiles/me", json=_profile_body(), headers=headers)
+    r = await client.put("/api/v1/profiles/me", json=_profile_body(**over), headers=headers)
     assert r.status_code == 200, r.text
 
 
@@ -97,7 +97,11 @@ async def test_run_success_with_matcher(client, auth_headers, fake_matcher, cata
             ],
         }],
     }
-    await _setup_profile(client, auth_headers)
+    await _setup_profile(client, auth_headers, study={
+        "status": "postgraduate",
+        "completed_levels": ["bachelor", "master"],
+        "specialty_text": "Свободный текст",
+    })
 
     r = await client.post(
         "/api/v1/recommendations",
@@ -124,7 +128,7 @@ async def test_run_success_with_matcher(client, auth_headers, fake_matcher, cata
     assert fake_matcher.calls[0]["strategy"] == "weighted_v1"
     profile = fake_matcher.calls[0]["profile"]
     assert profile["skill_ids"] == [11180] and profile["background_ids"] == [10239]
-    assert profile["study"] == {"status": "bachelor"}
+    assert profile["study"] == {"status": "postgraduate", "completed_levels": ["bachelor", "master"]}
     assert profile["financial"] == {"willing_to_pay": True, "max_budget_rub": 35000}
     assert "motivation_text" not in profile
     run_id = uuid.UUID(body["run_id"])

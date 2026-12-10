@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..infrastructure.matcher_client import MatcherClient
 from ..infrastructure.repositories.catalog_repo import CatalogRepo
 
 
@@ -20,6 +21,15 @@ STATIC_OPTIONS = {
         {"code": "postgraduate", "label": "Аспирантура"},
         {"code": "graduate",     "label": "Уже выпустился(ась)"},
         {"code": "not_studying", "label": "Не учусь"},
+    ],
+
+    "completed_study_levels": [
+        {"code": "school",         "label": "Среднее общее образование"},
+        {"code": "associate",      "label": "Associate Degree"},
+        {"code": "bachelor",       "label": "Бакалавриат"},
+        {"code": "master",         "label": "Магистратура"},
+        {"code": "postgraduate",   "label": "Аспирантура"},
+        {"code": "other_tertiary", "label": "Другое высшее образование"},
     ],
 
     "english_level": [
@@ -149,13 +159,19 @@ _PROGRAMME_LABELS = {
 
 
 class MetaService:
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: AsyncSession, matcher: MatcherClient):
         self._catalog = CatalogRepo(session)
+        self._matcher = matcher
 
     async def form_options(self) -> dict:
         stats = await self._catalog.programme_stats()
         out = dict(STATIC_OPTIONS)
         out.update(await self._catalog.matching_form_options())
+        if out["skills"]:
+            interests_by_skill = await self._matcher.interest_skills()
+            for skill in out["skills"]:
+                if interests := interests_by_skill.get(skill["code"]):
+                    skill["related_interests"] = interests
         out["programmes"] = [
             {
                 "code": r["code"],

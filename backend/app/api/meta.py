@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..application.deps import get_matcher
 from ..application.meta_service import MetaService
 from ..db import get_session
 from ..formschema import load_consent_schema, load_form_schema
+from ..infrastructure.matcher_client import MatcherClient
 from ..schemas import ConsentSchemaOut
 
 router = APIRouter(prefix="/meta", tags=["meta"])
@@ -26,5 +28,7 @@ async def consents(response: Response):
 
 
 @router.get("/form-options")
-async def form_options(session: AsyncSession = Depends(get_session)):
-    return await MetaService(session).form_options()
+async def form_options(
+    session: AsyncSession = Depends(get_session), matcher: MatcherClient = Depends(get_matcher),
+):
+    return await MetaService(session, matcher).form_options()
