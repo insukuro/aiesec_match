@@ -19,7 +19,7 @@ class AnalyticsService:
     def __init__(self, session: AsyncSession):
         self._s = session
 
-    async def me(self, user_id, period: str, from_: str | None) -> AnalyticsOut:
+    async def me(self, user_id, period: str, from_: datetime | None) -> AnalyticsOut:
         since = self._since(period, from_)
 
         # 1. Заполненность профиля
@@ -49,9 +49,9 @@ class AnalyticsService:
         )
 
     @staticmethod
-    def _since(period: str, frm: str | None) -> datetime | None:
+    def _since(period: str, frm: datetime | None) -> datetime | None:
         if frm:
-            return datetime.fromisoformat(frm).replace(tzinfo=timezone.utc)
+            return frm if frm.tzinfo else frm.replace(tzinfo=timezone.utc)
         days = PERIOD_DAYS.get(period)
         if days is None:
             return None

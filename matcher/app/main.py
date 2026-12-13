@@ -7,6 +7,8 @@ from contextlib import asynccontextmanager
 
 import anyio.to_thread
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from .config import get_settings
 from .routers import dictionaries, health, match
@@ -44,6 +46,17 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan, title="AIESEC matcher", version="0.1.0")
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request, exc):
+    if any("strategy" in e.get("loc", ()) for e in exc.errors()):
+        strategy_errors = [e for e in exc.errors() if "strategy" in e.get("loc", ())]
+        if any(e.get("type") != "missing" for e in strategy_errors):
+            return JSONResponse(status_code=422, content={"detail": {"type": "unknown-strategy"}})
+    return JSONResponse(status_code=422, content={"detail": exc.errors()})
+
+
 app.include_router(health.router)
 app.include_router(match.router)
 app.include_router(dictionaries.router)

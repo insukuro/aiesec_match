@@ -117,7 +117,15 @@ def test_openapi_describes_match():
     assert "200" in post["responses"] and "422" in post["responses"]
     props = spec["components"]["schemas"]["MatchRequest"]["properties"]
     assert {"profile", "filters", "limit_per_programme", "explain", "strategy"} <= set(props)
+    strategy_schema = props["strategy"]
+    strategy_values = set(strategy_schema.get("enum", []))
+    if not strategy_values:
+        strategy_values = {v for option in strategy_schema.get("anyOf", []) for v in option.get("enum", [])}
+    assert strategy_values == {"weighted_v1", "weighted_v2"}
     assert props["limit_per_programme"]["minimum"] == 1 and props["limit_per_programme"]["maximum"] == 50
+    match_response = spec["components"]["schemas"]["MatchResponse"]
+    assert "strategy" in match_response["required"]
+    assert set(match_response["properties"]["strategy"]["enum"]) == {"weighted_v1", "weighted_v2"}
 
 def test_openapi_paths_snapshot():
     # регрессия контракта: набор ручек не должен меняться случайно

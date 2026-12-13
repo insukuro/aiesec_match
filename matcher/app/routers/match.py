@@ -59,8 +59,6 @@ def match(req: MatchRequest,
     started = time.perf_counter()
 
     strategy = req.strategy or DEFAULT_STRATEGY
-    if strategy not in STRATEGIES:
-        raise HTTPException(422, detail={"type": "unknown-strategy"})
     prior = route_programmes(req)
     if not prior:
         raise HTTPException(422, detail={"type": "profile-incomplete", "missing": ["programmes"]})

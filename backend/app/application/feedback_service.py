@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import uuid
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..errors import Validation
@@ -22,7 +20,7 @@ class FeedbackService:
     async def create(self, user_id, body: FeedbackIn) -> None:
         if body.signal not in VALID_SIGNALS:
             raise Validation(errors=[{"loc": ["body", "signal"], "msg": "invalid signal"}])
-        run_id = uuid.UUID(body.run_id) if body.run_id else None
+        run_id = body.run_id
         await self._repo.add(user_id, body.opportunity_id, body.signal, run_id)
         await self._s.commit()
 

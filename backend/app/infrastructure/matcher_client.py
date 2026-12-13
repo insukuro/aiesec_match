@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import httpx
+from typing import Literal
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, model_validator
 
 from ..config import get_settings
@@ -35,7 +36,7 @@ class MatcherGroup(BaseModel):
 
 
 class MatcherResult(BaseModel):
-    strategy: str = Field(min_length=1, max_length=40)
+    strategy: Literal["weighted_v1", "weighted_v2"]
     programme_prior: dict[ProgrammeKind, float]
     groups: list[MatcherGroup]
 

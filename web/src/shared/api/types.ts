@@ -171,7 +171,7 @@ export interface RecommendationRun {
   run_id: string;
   state: "queued" | "running" | "succeeded" | "failed";
   profile_version: number;
-  strategy: string | null;
+  strategy: "weighted_v1" | "weighted_v2";
   created_at: string;
   finished_at: string | null;
   catalog_watermark: string | null;

@@ -1,8 +1,9 @@
 from datetime import date, datetime
 import re
+import uuid
 from typing import Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field, PositiveInt, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, PositiveInt, field_validator
 
 from .domain.age import validate_birth_date
 
@@ -123,6 +124,7 @@ class FormSchemaOut(BaseModel):
 
 
 class ProfileIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     programmes: list[ProgrammeKind] = []
     birth_date: date | None = None
     city: str | None = Field(default=None, max_length=100)
@@ -219,11 +221,17 @@ class Page(BaseModel):
     offset: int
 
 
+class RecommendationFilters(BaseModel):
+    programme_kinds: list[ProgrammeKind] = []
+    country_codes: list[str] = []
+    exclude_opportunity_ids: list[int] = []
+
+
 class RecommendationRunIn(BaseModel):
-    filters: dict[str, Any] | None = None
+    filters: RecommendationFilters | None = None
     limit_per_programme: int = Field(10, ge=1, le=30)
     mode: Literal["sync", "async"] = "sync"
-    strategy: str | None = None
+    strategy: Literal["weighted_v1", "weighted_v2"] = "weighted_v2"
 
 
 class RecommendationRunSummary(BaseModel):
@@ -257,7 +265,7 @@ class RecommendationRun(BaseModel):
     run_id: str
     state: Literal["queued", "running", "succeeded", "failed"]
     profile_version: int
-    strategy: str | None
+    strategy: Literal["weighted_v1", "weighted_v2"]
     created_at: datetime
     finished_at: datetime | None
     catalog_watermark: datetime | None
@@ -270,7 +278,7 @@ class RecommendationRun(BaseModel):
 class FeedbackIn(BaseModel):
     opportunity_id: int
     signal: Literal["opened", "liked", "disliked", "hidden", "applied"]
-    run_id: str | None = None
+    run_id: uuid.UUID | None = None
 
 
 class SubscriptionPrefs(BaseModel):

@@ -16,8 +16,8 @@ class HistoryService:
         user_id,
         *,
         type: str | None,
-        frm: str | None,
-        to: str | None,
+        frm,
+        to,
         limit: int,
         offset: int,
     ) -> dict:

@@ -60,7 +60,7 @@ class MatchingService:
         run = await self._runs.create(
             user_id=user_id,
             profile_version=p.current_version,
-            filters=body.filters or {},
+            filters=body.filters.model_dump() if body.filters is not None else {},
             idempotency_key=idempotency_key,
         )
 
@@ -79,8 +79,8 @@ class MatchingService:
             if values := v.body.get(section):
                 snapshot[section] = {key: values[key] for key in fields if key in values}
 
-        f = body.filters or {}
-        user_excluded = set(f.get("exclude_opportunity_ids", []))
+        f = body.filters
+        user_excluded = set(f.exclude_opportunity_ids if f is not None else [])
         hidden = set(await self._feedback.ids_by_signals(user_id, ["hidden", "disliked"]))
         exclude_ids = list(user_excluded | hidden)
 
@@ -89,8 +89,8 @@ class MatchingService:
             "profile_id": _profile_hash(user_id),
             "profile": snapshot,
             "filters": {
-                "programme_kinds": f.get("programme_kinds", []),
-                "country_codes": f.get("country_codes", []),
+                "programme_kinds": f.programme_kinds if f is not None else [],
+                "country_codes": f.country_codes if f is not None else [],
                 "exclude_opportunity_ids": exclude_ids,
             },
             "limit_per_programme": body.limit_per_programme,

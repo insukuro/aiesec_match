@@ -58,7 +58,7 @@ class MatchRequest(BaseModel):
     profile_id: Optional[str] = None
     profile: ProfileSnapshot
     filters: MatchFilters = MatchFilters()
-    strategy: Optional[str] = None
+    strategy: Optional[Literal["weighted_v1", "weighted_v2"]] = None
     limit_per_programme: int = Field(10, ge=1, le=50)
     explain: bool = True
 
@@ -86,7 +86,7 @@ class ProgrammeGroup(BaseModel):
 class MatchResponse(BaseModel):
     request_id: Optional[str] = None
     profile_id: Optional[str] = None
-    strategy: str = "weighted_v1"
+    strategy: Literal["weighted_v1", "weighted_v2"]
     programme_prior: Dict[str, float] = {}
     degraded: List[str] = []
     took_ms: int = 0
