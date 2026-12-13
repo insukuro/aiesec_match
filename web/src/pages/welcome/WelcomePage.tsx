@@ -7,6 +7,7 @@ import { ROUTES } from "../../app/routes";
 import { useToast } from "../../shared/ui/Toast";
 import { useAuth } from "../../features/auth/AuthContext";
 import { errorMessage } from "../../shared/lib/errors";
+import { BRAND } from "../../shared/config/brand";
 
 export function WelcomePage() {
   const nav = useNavigate();
@@ -35,7 +36,10 @@ export function WelcomePage() {
   return (
     <main className="page page--entry">
       <header className="section">
-        <h1 className="page__title">AIESEC Match</h1>
+        <h1 className="app-brand entry-brand" aria-label="AIESEC Match">
+          <img className="app-brand__logo" src={BRAND.logoUrl} alt="" width={742} height={115} />
+          <strong>Match</strong>
+        </h1>
         <p className="muted">
           Найдём стажировку или волонтёрский проект AIESEC за 5 минут.
           Ответьте на несколько вопросов — мы подберём программы Global Talent,

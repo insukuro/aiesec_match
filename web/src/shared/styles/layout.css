@@ -36,17 +36,19 @@
 
 .app-brand strong { color: var(--c-blue-text); }
 
-.app-brand__mark {
-  width: 30px;
-  height: 30px;
-  display: inline-grid;
-  place-items: center;
-  color: #fff;
-  background: var(--c-blue);
-  border-radius: 4px;
-  font-size: 16px;
-  font-weight: 700;
+.app-brand__logo {
+  display: block;
+  width: clamp(112px, 16vw, 154px);
+  height: auto;
 }
+
+.entry-brand {
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  font-size: clamp(22px, 5vw, 32px);
+}
+
+.entry-brand .app-brand__logo { width: min(60vw, 280px); }
 
 .ui-navbar {
   position: static;

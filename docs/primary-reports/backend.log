@@ -1,0 +1,23 @@
+.................................................                        [100%]
+============================== warnings summary ===============================
+..\..\backend\Lib\site-packages\fastapi\telemetry\_api.py:10
+  [WORK]\backend\Lib\site-packages\fastapi\telemetry\_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+
+..\..\backend\Lib\site-packages\fastapi\testclient.py:1
+  [WORK]\backend\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_auth_unit.py::test_issue_token_roundtrip
+tests/test_auth_unit.py::test_issue_token_bad_audience_fails
+  [WORK]\backend\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 8 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+    return self._jws.encode(
+
+tests/test_auth_unit.py::test_issue_token_roundtrip
+tests/test_auth_unit.py::test_issue_token_bad_audience_fails
+  [WORK]\backend\Lib\site-packages\jwt\api_jwt.py:370: InsecureKeyLengthWarning: The HMAC key is 8 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+    decoded = self.decode_complete(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: [WORK]\evidence\backend.xml -
+49 passed, 6 warnings in 1.03s

@@ -1,6 +1,7 @@
 import type { ProgrammeKind } from "../api/types";
 
 export const BRAND = {
+  logoUrl: "/brand/aiesec-logo.png",
   blue: "#037EF3",
   light: "#F3F4F7",
   neutral: "#CACCD1",

@@ -1,0 +1,13 @@
+User-agent: *
+Disallow: /api/
+Disallow: /internal/
+Disallow: /app
+Disallow: /profile
+Disallow: /onboarding/
+Disallow: /results
+Disallow: /opportunities
+Disallow: /history
+Disallow: /notifications
+Disallow: /settings
+Disallow: /login
+Disallow: /register
