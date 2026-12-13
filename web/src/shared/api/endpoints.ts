@@ -75,8 +75,19 @@ export const api = {
 
   getProfile: () => request<ProfileOut>("/profiles/me"),
   getRequirementMatches: () => request<RequirementMatches>("/profiles/me/requirement-matches"),
-  putProfile: (body: unknown, ifMatch?: string) =>
-    request<ProfileOut>("/profiles/me", { method: "PUT", body, ifMatch }),
+  putProfile: (body: unknown, ifMatch?: string) => {
+    const profileInputKeys = new Set([
+      "programmes", "birth_date", "city", "preferred_lc_ids", "study",
+      "english_level", "other_languages", "work_experience", "spheres",
+      "activities", "background_ids", "skill_ids", "desired_countries",
+      "duration", "start_window", "financial", "abroad_experience",
+      "nationality", "experience_text", "motivation_text",
+    ]);
+    const filteredBody = body && typeof body === "object" && !Array.isArray(body)
+      ? Object.fromEntries(Object.entries(body).filter(([key]) => profileInputKeys.has(key)))
+      : body;
+    return request<ProfileOut>("/profiles/me", { method: "PUT", body: filteredBody, ifMatch });
+  },
 
   listProfileVersions: () => request<ProfileVersionEntry[]>("/profiles/me/versions"),
   getProfileVersion: (version: number) =>
