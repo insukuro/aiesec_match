@@ -79,12 +79,12 @@ def test_wrong_password_and_unknown_user_look_the_same(http):
     assert a.json()["title"] == b.json()["title"]              # нельзя угадать, есть ли такой пользователь
 
 
-# ---------- анкета: границы возраста (18..31 включительно) ----------
+# ---------- анкета: границы возраста (18..30 включительно) ----------
 @pytest.mark.parametrize("birth, ok", [
     (years_ago(18, plus_days=1), False),    # 18 исполнится завтра
     (years_ago(18), True),                  # 18 исполнилось сегодня
-    (years_ago(32, plus_days=1), True),     # 32 исполнится завтра, пока 31
-    (years_ago(32), False),                 # 32 исполнилось сегодня
+    (years_ago(31, plus_days=1), True),     # 31 исполнится завтра, пока 30
+    (years_ago(31), False),                 # 31 исполнилось сегодня
     (years_ago(-1), False),                 # дата в будущем
     ("2003-02-30", False),                  # такой даты нет
 ])

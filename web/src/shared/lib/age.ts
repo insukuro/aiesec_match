@@ -1,5 +1,5 @@
 export const MIN_AGE = 18;
-export const MAX_AGE = 31;
+export const MAX_AGE = 30;
 
 export function yearsBetween(birth: Date, today = new Date()): number {
   let age = today.getFullYear() - birth.getFullYear();

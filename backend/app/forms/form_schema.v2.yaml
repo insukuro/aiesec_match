@@ -20,12 +20,12 @@ steps:
       - id: birth_date
         kind: date
         label: "Дата рождения"
-        help: "Нужна для проверки возрастных ограничений (18–31 год)."
+        help: "Нужна для проверки возрастных ограничений (18–30 лет)."
         required: true
         maps_to: birth_date
         validation:
           min_age: 18
-          max_age: 31
+          max_age: 30
           max_date: "today"
           pattern: "^\\d{4}-\\d{2}-\\d{2}$"
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date
 
 MIN_AGE = 18
-MAX_AGE = 31
+MAX_AGE = 30
 
 
 def _years_between(birth: date, today: date) -> int:

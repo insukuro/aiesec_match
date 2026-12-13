@@ -54,9 +54,9 @@ class TestValidateBirthDate:
 
     def test_too_old(self):
         today = date(2026, 11, 16)
-        # 30 лет 
+        # 31 год
         with pytest.raises(ValueError, match="birth_date_too_old"):
-            validate_birth_date(date(1991, 1, 1), today=today)
+            validate_birth_date(date(1995, 1, 1), today=today)
 
     def test_max_age_boundary_ok(self):
         today = date(2026, 11, 16)

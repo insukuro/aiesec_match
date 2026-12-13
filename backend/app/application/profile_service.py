@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..domain.age import age_from_birth
+from ..domain.age import AGE_ERROR_MESSAGES, MAX_AGE, MIN_AGE, age_from_birth
 from ..domain.completeness import completeness
 from ..errors import ProfileNotFound, Validation, VersionConflict
 from ..infrastructure.repositories.profile_repo import ProfileRepo
@@ -38,9 +38,8 @@ class ProfileService:
 
         if body.birth_date is not None:
             age = age_from_birth(body.birth_date)
-            if age is None or age < 18 or age > 31:
-                code = "birth_date_too_young" if (age or 0) < 18 else "birth_date_too_old"
-                from ..domain.age import AGE_ERROR_MESSAGES
+            if age is None or age < MIN_AGE or age > MAX_AGE:
+                code = "birth_date_too_young" if (age or 0) < MIN_AGE else "birth_date_too_old"
                 raise Validation(errors=[{
                     "loc": ["body", "birth_date"],
                     "msg": AGE_ERROR_MESSAGES.get(code, "Недопустимый возраст"),
